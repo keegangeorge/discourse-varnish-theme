@@ -1,0 +1,21 @@
+.varnish-palette {
+  max-height: 65dvh;
+  overflow-y: auto;
+
+  &__choice.btn-flat {
+    width: 100%;
+    justify-content: flex-start;
+    color: var(--primary);
+
+    &:hover,
+    &[aria-pressed="true"] {
+      color: var(--primary);
+      background: var(--d-selected);
+    }
+
+    .d-icon,
+    &:hover .d-icon {
+      color: var(--varnish-swatch);
+    }
+  }
+}

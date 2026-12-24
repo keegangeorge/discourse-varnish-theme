@@ -1,0 +1,57 @@
+// Core uses this surface for stream rows, content panels and nav fades.
+// Match the surrounding page on narrow screens to keep the full text width.
+.user-main,
+.search-container,
+.users-directory {
+  --d-content-background: var(--vn-bg);
+  --content-border-color: var(--vn-line);
+
+  @media (width >= 48rem) {
+    --d-content-background: var(--vn-page);
+    box-sizing: border-box;
+    padding: clamp(1rem, 2vw, 2rem);
+    border: 1px solid var(--vn-line);
+    border-radius: 1.25rem;
+  }
+}
+
+section.user-main {
+  // Leave core's contrast layer intact when a cover image is present.
+  .about:is(.no-background, .collapsed-info) > .details {
+    background-color: transparent;
+  }
+
+  .about.has-background .user-profile-image {
+    border-radius: var(--d-border-radius-large);
+  }
+
+  .user-content {
+    margin-top: clamp(1rem, 2vw, 1.5rem);
+  }
+
+  .user-content:has(.user-stream) {
+    margin-top: 0.5rem;
+  }
+
+  // The stream also renders a generic “no posts” line below its empty state.
+  .empty-state__container + div .user-stream .post-list__empty-text {
+    display: none;
+  }
+}
+
+:is(.user-main, .search-container, .users-directory) .empty-state__container {
+  padding-block: clamp(1rem, 3vw, 2rem);
+
+  .empty-state__body {
+    color: var(--vn-dim);
+  }
+}
+
+.users-directory .directory-table {
+  // Mobile paints the highlight on both the row and its cells.
+  --highlight-low-or-medium: color-mix(
+    in srgb,
+    var(--vn-accent) 10%,
+    var(--d-content-background)
+  );
+}

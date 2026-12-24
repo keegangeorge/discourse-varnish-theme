@@ -1,0 +1,238 @@
+import { settings, themePrefix } from "virtual:theme";
+import Sections from "discourse/components/sidebar/sections";
+import WelcomeBanner from "discourse/components/welcome-banner";
+import bodyClass from "discourse/helpers/body-class";
+import { apiInitializer } from "discourse/lib/api";
+import NavItem from "discourse/models/nav-item";
+import dAvatar from "discourse/ui-kit/helpers/d-avatar";
+import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import { i18n } from "discourse-i18n";
+import BrowsePane from "../components/browse-pane.gjs";
+import ContextPane from "../components/context-pane.gjs";
+import DiscoveryHeading from "../components/discovery-heading.gjs";
+import Controls from "../components/reading-controls.gjs";
+import ReplyDock from "../components/reply-dock.gjs";
+import TopicBrowser from "../components/topic-browser.gjs";
+import Reader from "../lib/reader.js";
+
+export default apiInitializer((api) => {
+  api.renderInOutlet("discovery-navigation-bar-above", DiscoveryHeading);
+  // On direct visits to feeds outside top_menu, the mobile menu defaults to
+  // its first entry. Add just the active feed, using core's permission checks.
+  const site = api.container.lookup("service:site");
+  const router = api.container.lookup("service:router");
+  api.registerValueTransformer("navigation-items", ({ value, context }) => {
+    const { filterType, category, tag } = context;
+    if (
+      !filterType ||
+      !site.mobileView ||
+      value.some((item) => item.active || item.filterType === filterType)
+    ) {
+      return value;
+    }
+    const current = NavItem.fromText(filterType, {
+      category,
+      tag,
+      noSubcategories: router.currentRoute?.attributes?.noSubcategories,
+      currentRouteQueryParams: router.currentRoute?.queryParams,
+    });
+    return current ? [...value, current] : value;
+  });
+  api.renderInOutlet(
+    "topic-list-before-link",
+    <template>
+      {{#if @outletArgs.topic.creator}}
+        <span class="vn-starter">{{dAvatar
+            @outletArgs.topic.creator
+            imageSize="medium"
+          }}</span>
+      {{/if}}
+    </template>
+  );
+  api.renderInOutlet(
+    "topic-list-before-category",
+    <template>
+      {{#if @outletArgs.topic.creator.username}}
+        <span class="vn-byline">{{@outletArgs.topic.creator.username}}</span>
+      {{/if}}
+    </template>
+  );
+  api.renderInOutlet(
+    "topic-list-before-reply-count",
+    <template>
+      <span aria-hidden="true" class="vn-stat-icon">{{dIcon
+          "far-comment"
+        }}</span>
+    </template>
+  );
+  api.renderInOutlet(
+    "topic-list-before-view-count",
+    <template>
+      <span aria-hidden="true" class="vn-stat-icon">{{dIcon "eye"}}</span>
+    </template>
+  );
+  if (
+    settings.full_page_chat &&
+    api.getCurrentUser()?.can_chat &&
+    api.container.lookup("service:site-settings").chat_enabled
+  ) {
+    // Chat owns this preference. Never override an explicit drawer choice.
+    const chat = api.container.lookup("service:chat-state-manager");
+    let checked = false;
+    api.onPageChange(() => {
+      if (!checked && site.desktopView) {
+        checked = true;
+        if (chat?.hasNoPreferredMode) {
+          chat.prefersFullPage();
+        }
+      }
+    });
+  }
+  if (settings.enable_split_view) {
+    const reader = new Reader(api);
+    const siteSettings = api.container.lookup("service:site-settings");
+    api.registerValueTransformer("sidebar-panel", ({ value }) => {
+      if (value !== "main" || !reader.user) {
+        return value;
+      }
+      if (
+        reader.onRoute("user") &&
+        reader.desktop &&
+        reader.sidebar.panels.some((panel) => panel.key === "user-nav")
+      ) {
+        return "user-nav";
+      }
+      if (
+        reader.user.can_chat &&
+        reader.chatRoute &&
+        reader.desktop &&
+        reader.sidebar.panels.some((panel) => panel.key === "chat")
+      ) {
+        return "chat";
+      }
+      return value;
+    });
+    // The native sidebar keeps its filter, shortcuts, footer and panel.
+    // Fill the first column with the member's actual forum sections, minus
+    // API sections already supplied by the active panel.
+    api.renderInOutlet(
+      "before-sidebar-sections",
+      <template>
+        {{#if reader.panelLayout}}
+          {{bodyClass "vn-panel"}}
+          {{#if
+            (and
+              (eq reader.sidebar.currentPanelKey "user-nav")
+              (not siteSettings.sidebar_user_navigation)
+            )
+          }}
+            {{bodyClass "user-nav-panel-active"}}
+          {{/if}}
+          <div
+            aria-label={{i18n (themePrefix "varnish.forum_navigation")}}
+            class="vn-rail-slot"
+            role="group"
+          >
+            <Sections
+              @collapsableSections={{true}}
+              @currentUser={{reader.user}}
+              @hideApiSections={{true}}
+            />
+          </div>
+        {{/if}}
+      </template>
+    );
+    // Claim a single native search banner in the reading pane. Other layouts
+    // retain the site's configured location, visibility and search shortcuts.
+    api.registerValueTransformer("welcome-banner-location", ({ value }) =>
+      reader.showHome ? "varnish_reader" : value
+    );
+    api.registerValueTransformer(
+      "welcome-banner-display-for-route",
+      ({ value }) => reader.showHome || value
+    );
+    api.renderInOutlet(
+      "before-create-topic-button",
+      <template>
+        {{#unless reader.showHome}}<Controls @reader={{reader}} />{{/unless}}
+      </template>
+    );
+    api.renderInOutlet(
+      "discovery-list-area",
+      <template>
+        {{#if reader.showHome}}
+          <section class="vn-welcome">
+            {{#if @outletArgs.category}}
+              <div class="vn-welcome__category">
+                {{#unless @outletArgs.category.uploaded_logo.url}}
+                  <h1>{{@outletArgs.category.name}}</h1>
+                  {{#if @outletArgs.category.description_text}}
+                    <p>{{@outletArgs.category.description_text}}</p>
+                  {{/if}}
+                {{/unless}}
+              </div>
+            {{/if}}
+            {{#if siteSettings.enable_welcome_banner}}
+              <WelcomeBanner @location="varnish_reader" />
+            {{else if (not @outletArgs.category)}}
+              <h1>{{siteSettings.title}}</h1>
+            {{/if}}
+            {{#if reader.discovery.currentTopicList.topics.length}}
+              {{#if (and (not @outletArgs.category) reader.suggestions.length)}}
+                <div class="vn-suggestions">
+                  {{#each reader.suggestions key="id" as |category|}}
+                    <a href={{category.url}}>{{dCategoryBadge
+                        category
+                        hideParent=true
+                      }}<span>{{category.topic_count}}</span></a>
+                  {{/each}}
+                </div>
+                <a
+                  class="vn-all-categories"
+                  href={{reader.categoriesUrl}}
+                >{{i18n (themePrefix "varnish.all_categories")}}</a>
+              {{else}}
+                <p class="vn-welcome__hint">{{i18n
+                    (themePrefix "varnish.choose_topic")
+                  }}</p>
+              {{/if}}
+            {{else}}
+              {{yield}}
+            {{/if}}
+          </section>
+        {{else}}
+          {{yield}}
+        {{/if}}
+      </template>
+    );
+    // Outside split mode there's no list toolbar. Keep a way back even when
+    // the first post (and therefore the topic title) is not rendered.
+    api.renderInOutlet(
+      "before-header-panel",
+      <template>
+        {{#if (and reader.available (not (eq reader.mode "split")))}}
+          <Controls @reader={{reader}} />
+        {{/if}}
+      </template>
+    );
+    api.renderInOutlet(
+      "before-main-outlet",
+      <template>
+        {{#if reader.standalone}}
+          {{bodyClass "vn-directory"}}
+          {{#if reader.showDirectory}}
+            <BrowsePane @reader={{reader}} />
+          {{else}}
+            <ContextPane @reader={{reader}} />
+          {{/if}}
+        {{else}}
+          <TopicBrowser @reader={{reader}} />
+        {{/if}}
+      </template>
+    );
+  }
+  if (settings.floating_reply) {
+    api.renderInOutlet("topic-area-bottom", ReplyDock);
+  }
+});

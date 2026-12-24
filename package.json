@@ -1,0 +1,16 @@
+{
+  "name": "discourse-varnish-theme",
+  "private": true,
+  "scripts": {
+    "lint": "eslint javascripts && stylelint '{common,scss}/**/*.scss' && prettier --check javascripts scss common about.json",
+    "smoke": "node test/reader.cjs",
+    "smoke:mobile": "node test/mobile.cjs"
+  },
+  "devDependencies": {
+    "@discourse/lint-configs": "3.13.0",
+    "eslint": "10.6.0",
+    "prettier": "3.8.1",
+    "stylelint": "17.5.0",
+    "playwright": "1.64.0"
+  }
+}

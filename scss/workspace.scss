@@ -1,0 +1,149 @@
+// The site navigation and any notices still belong to Discourse. Only the
+// list area on Latest and category pages changes to the search banner.
+.vn-home {
+  .vn-heading {
+    display: none;
+  }
+
+  .list-controls {
+    padding-block-end: 0.75rem;
+    border-bottom: 1px solid var(--vn-line);
+  }
+
+  #main-outlet:has(.list-container #list-area) {
+    --main-outlet-padding-top: 1.5rem;
+    --main-outlet-padding-x: clamp(1.25rem, 3vw, 3.5rem);
+  }
+
+  @media (width < 76rem) {
+    .list-controls #navigation-bar > li > a {
+      padding-inline: 0.6em;
+    }
+
+    .list-controls .navigation-container {
+      --nav-space: 0.45rem;
+    }
+  }
+}
+
+.vn-welcome {
+  padding-block: clamp(2.25rem, 12vh, 9rem) 3rem;
+  text-align: center;
+
+  .welcome-banner {
+    --d-welcome-banner-padding-top: 1.5rem;
+    --d-welcome-banner-padding-bottom: 1.25rem;
+    --d-welcome-banner-title-margin-bottom: 1.5rem;
+  }
+
+  .welcome-banner__title,
+  h1 {
+    font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+    font-weight: 620;
+    letter-spacing: -0.038em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  &__category {
+    h1 {
+      margin-block-end: 0.65rem;
+    }
+
+    p {
+      color: var(--vn-dim);
+      max-width: 36rem;
+      margin: 0 auto;
+      text-wrap: balance;
+    }
+  }
+
+  &__category ~ .welcome-banner .welcome-banner__title {
+    display: none;
+  }
+
+  .welcome-banner__search-menu {
+    text-align: start;
+  }
+
+  .search-input {
+    border-radius: 1rem;
+    border-color: var(--vn-line);
+    box-shadow: var(--vn-shadow);
+    background: var(--vn-raised);
+  }
+
+  .search-input:focus-within {
+    border-color: var(--vn-accent);
+    box-shadow:
+      0 0 0 3px var(--vn-soft),
+      var(--vn-shadow);
+  }
+
+  .search-menu-container .results {
+    box-shadow: var(--vn-shadow);
+    border-radius: 1rem;
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--vn-dim);
+  }
+}
+
+@media screen and (width >= 68rem) {
+  .desktop-view body.has-full-page-chat {
+    .d-header > .wrap,
+    #main-outlet-wrapper {
+      max-width: 100%;
+    }
+
+    #main-outlet .full-page-chat {
+      // Chat calculates route and message heights independently. Pass the
+      // frame insets through its own offset so the send bar stays on screen.
+      --chat-content-offset: calc(
+        var(--admin-onboarding-banner-height, 0px) + 2 * var(--vn-page-gap) +
+          2px
+      );
+      height: auto;
+      flex: 1 1 0;
+      min-height: 0;
+
+      --d-content-background: var(--vn-page);
+      --content-border-color: var(--vn-line);
+      margin-block: var(--vn-page-gap);
+      margin-inline-start: 0;
+      border-radius: 1.25rem;
+      border: 1px solid var(--vn-line);
+      overflow: clip;
+      box-sizing: border-box;
+    }
+
+    .main-chat-outlet {
+      min-width: 0;
+    }
+
+    .c-navbar-container {
+      background: var(--vn-page);
+    }
+
+    .chat-channel-card {
+      background: var(--vn-page);
+      border-radius: var(--d-border-radius);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vn-welcome,
+  .desktop-view .full-page-chat .chat-channel {
+    animation: vn-rise 250ms var(--vn-ease);
+  }
+
+  .vn-welcome .search-input {
+    transition:
+      box-shadow 180ms var(--vn-ease),
+      border-color 180ms;
+  }
+}

@@ -1,0 +1,305 @@
+// The context pane occupies the browser track. Boards also sets its own
+// grid, so set both tracks and named areas at the same specificity.
+@media screen and (width >= 68rem) {
+  body.vn-directory.vn-context-layout {
+    --vn-width: clamp(15rem, 17.5vw, 18rem);
+
+    #main-outlet-wrapper {
+      grid-template-areas: "sidebar browser content" "sidebar browser below-content";
+      grid-template-columns: var(--vn-rail) var(--vn-width) minmax(0, 1fr);
+    }
+
+    &.vn-context-closed {
+      --vn-width: 3rem;
+
+      .vn-context {
+        padding-inline: 0;
+        align-items: center;
+      }
+
+      .vn-boards-nav {
+        display: none;
+      }
+    }
+  }
+
+  .vn-context {
+    font-size: 0.9rem;
+    gap: 0.875rem;
+    padding-inline: 0.75rem;
+
+    &__heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 2rem;
+
+      h2 {
+        margin: 0;
+        padding-inline-start: 0.5rem;
+        font-size: 1.15rem;
+        font-weight: 630;
+        letter-spacing: -0.035em;
+      }
+    }
+
+    .vn-context__toggle {
+      width: 2rem;
+      height: 2rem;
+      flex-shrink: 0;
+      font-size: 0.875rem;
+    }
+
+    &__scroll {
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--vn-line) transparent;
+      overscroll-behavior: contain;
+      padding-block-end: 1.5rem;
+
+      section + section {
+        margin-block-start: 1rem;
+        padding-block-start: 1rem;
+        border-block-start: 1px solid var(--vn-line);
+      }
+
+      h3,
+      p {
+        font-size: 0.8125rem;
+        font-weight: 510;
+        color: var(--vn-dim);
+        line-height: 1.5;
+        padding-inline: 0.625rem;
+        margin: 0 0 0.375rem;
+      }
+
+      p {
+        margin-block-start: 1rem;
+      }
+    }
+
+    .vn-nav-link {
+      box-sizing: border-box;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.58rem 0.65rem;
+      margin-block: 0.125rem;
+      color: var(--primary);
+      font-size: 0.89rem;
+      font-weight: 490;
+      text-align: start;
+      overflow-wrap: anywhere;
+      line-height: 1.4;
+      border-radius: var(--d-border-radius);
+
+      .d-icon {
+        color: var(--vn-dim);
+        width: 1rem;
+        flex-shrink: 0;
+      }
+
+      small {
+        margin-inline-start: auto;
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      &:hover {
+        background: var(--vn-hover);
+      }
+
+      &[aria-current],
+      &[aria-pressed="true"] {
+        background: var(--vn-soft);
+        color: var(--vn-accent);
+        box-shadow: inset 0 0 0 1px var(--vn-line);
+
+        .d-icon {
+          color: inherit;
+        }
+      }
+    }
+
+    :is(a, button):focus-visible {
+      outline: 2px solid var(--vn-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  .vn-boards-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    min-height: 0;
+
+    .vn-search {
+      flex-shrink: 0;
+    }
+
+    .vn-search input[type="search"] {
+      font-size: 0.875rem;
+    }
+
+    .vn-board-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+
+      &:has(.vn-pin) > a {
+        padding-inline-end: 2.125rem;
+      }
+
+      .vn-pin {
+        position: absolute;
+        inset-inline-end: 0.15rem;
+        width: 2rem;
+        height: 2rem;
+        font-size: 0.8125rem;
+
+        &[aria-pressed="true"] {
+          color: var(--vn-accent);
+        }
+      }
+
+      @media (hover: hover) {
+        &:not(:hover, :focus-within) .vn-pin[aria-pressed="false"] {
+          opacity: 0;
+        }
+      }
+    }
+  }
+
+  body.vn-context-layout:not(.vn-context-closed) {
+    .discourse-boards-board-viewer__title-wrapper .back-button {
+      display: none;
+    }
+
+    .search-header .search-types {
+      display: none;
+    }
+  }
+
+  body.vn-context-layout
+    .discourse-boards-board-viewer:not(
+      .discourse-boards-board-viewer--fullscreen
+    ) {
+    .discourse-boards-board-viewer__header {
+      align-items: center;
+      margin-block: 0.625rem 1rem;
+    }
+
+    .discourse-boards-board-viewer__title {
+      font-size: 1.55rem;
+      letter-spacing: -0.035em;
+      font-weight: 625;
+    }
+
+    .discourse-boards-board-container {
+      gap: 0.75rem;
+    }
+
+    .discourse-boards-column {
+      // Three gaps between columns, one gap and space for Add column.
+      box-sizing: border-box;
+      flex-basis: clamp(15rem, calc((100% - 5.5rem) / 4), 18.5rem);
+      border-radius: 0.875rem;
+    }
+
+    .discourse-boards-card {
+      background-color: var(--vn-raised);
+      border: 1px solid var(--vn-line);
+      box-shadow: none;
+    }
+
+    .discourse-boards-card__title {
+      font-weight: 520;
+      line-height: 1.4;
+    }
+  }
+
+  .vn-context-layout .discourse-boards-manage {
+    .discourse-boards-boards-grid {
+      margin-block-start: 1rem;
+    }
+
+    .discourse-boards-board-card {
+      border-color: var(--vn-line);
+      border-radius: 0.875rem;
+      padding: 1.25rem;
+      background: transparent;
+    }
+
+    .discourse-boards-board-card__name {
+      font-size: 1.125rem;
+      letter-spacing: -0.02em;
+      font-weight: 580;
+    }
+
+    .discourse-boards-board-card__columns {
+      padding-block: 0.5rem;
+    }
+
+    .discourse-boards-board-card__footer {
+      border-color: var(--vn-line);
+    }
+
+    .discourse-boards-badge {
+      background: transparent;
+      color: var(--vn-dim);
+      font-size: 0.8125rem;
+    }
+  }
+}
+
+// Keep the directory labels and column colors consistent across layouts.
+:is(.mobile-view, .vn-context-layout) {
+  .discourse-boards-board-card .discourse-boards-column-pill {
+    display: inline-flex;
+    align-items: center;
+    background: transparent;
+    color: var(--vn-dim);
+    font-size: 0.8125rem;
+    letter-spacing: normal;
+    font-weight: 480;
+    text-transform: none;
+    gap: 0.375rem;
+    padding: 0;
+
+    &:not(:last-child)::after {
+      content: "·";
+    }
+  }
+
+  .discourse-boards-column__header .discourse-boards-column__title {
+    background: transparent;
+    color: var(--primary);
+    padding-inline: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 580;
+    text-transform: none;
+    letter-spacing: normal;
+
+    &::before {
+      content: "";
+      width: 0.5rem;
+      height: 0.5rem;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--discourse-boards-column-color, var(--vn-accent));
+    }
+  }
+}
+
+@media screen and (width >= 68rem) {
+  .vn-panel .user-nav-panel .sidebar-filter__input[type="text"] {
+    border-radius: 0.75rem;
+    border-color: var(--vn-line);
+    background: var(--vn-hover);
+    font-size: 0.9rem;
+  }
+}

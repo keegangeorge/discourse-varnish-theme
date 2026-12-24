@@ -1,0 +1,15 @@
+enable_split_view:
+  type: bool
+  default: true
+split_by_default:
+  type: bool
+  default: true
+floating_reply:
+  type: bool
+  default: true
+use_geist:
+  type: bool
+  default: true
+full_page_chat:
+  type: bool
+  default: true

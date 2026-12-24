@@ -1,0 +1,329 @@
+// Keep the discovery surface in the outlet so banners, filters and injected
+// columns share the same canvas. Leave sidebar geometry to Discourse.
+#main-outlet:has(.list-container #list-area) {
+  --d-content-background: transparent;
+  --category-header-border: 1px solid var(--vn-line);
+  --discovery-heading-description-color: var(--vn-dim);
+  background-color: var(--vn-page);
+
+  @media (width >= 48rem) {
+    --main-outlet-padding-x: clamp(1rem, 2.4vw, 2.75rem);
+    --main-outlet-padding-top: clamp(1.5rem, 2.2vw, 2.25rem);
+    margin-block-start: var(--vn-page-gap);
+    box-sizing: border-box;
+    border: 1px solid var(--vn-line);
+    border-radius: 1.25rem;
+    background-image: radial-gradient(
+      ellipse 80% 32rem at 50% 0,
+      color-mix(in srgb, var(--vn-accent) 3%, transparent),
+      transparent
+    );
+  }
+}
+
+.list-controls .navigation-container {
+  --d-nav-font-size: 0.9rem;
+  --nav-space: 0.75rem;
+  align-items: center;
+
+  .category-breadcrumb .combo-box-header:not(:focus) {
+    background: var(--vn-soft);
+    border-color: var(--vn-line);
+    border-radius: 0.65rem;
+  }
+}
+
+// The same list can contain tabs, a mobile menu trigger or plugin links.
+.list-controls #navigation-bar {
+  --d-nav-color: var(--vn-dim);
+  --d-nav-color--hover: var(--primary);
+  --d-nav-color--active: var(--primary);
+  --d-nav-bg-color--hover: var(--vn-hover);
+  --d-nav-bg-color--active: var(--vn-raised);
+  --d-nav-underline-height: 0px;
+  --d-nav-pill-border-radius: 0.48rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  background: var(--vn-soft);
+  border: 1px solid var(--vn-line);
+  border-radius: 0.7rem;
+
+  > li > :is(a, .list-control-toggle-link-trigger) {
+    justify-content: center;
+    padding: 0.4em 1em;
+    height: auto;
+    font-size: inherit;
+    font-weight: 510;
+
+    &.active {
+      font-weight: 590;
+      box-shadow:
+        inset 0 0 0 1px var(--vn-line),
+        0 1px 3px rgb(0 0 0 / 10%);
+    }
+  }
+
+  @media (width <= 40rem) {
+    &:has(> li > a) {
+      width: 100%;
+
+      > li:has(> a),
+      > li > a {
+        flex-grow: 1;
+      }
+    }
+  }
+}
+
+#list-area,
+.more-topics__list {
+  --table-border-color: var(--vn-line);
+  --content-border-color: var(--vn-line);
+  --d-table-border-top-height: 1px;
+  --topic-list-item-background-color: transparent;
+  --topic-list-item-background-color--visited: transparent;
+  --d-topic-list-header-background-color: var(--vn-page);
+  --d-topic-list-header-text-color: var(--vn-dim);
+  --d-topic-list-header-font-size: 0.81rem;
+  --d-topic-list-title-font-size: 1rem;
+  --d-topic-list-data-font-size: 0.875rem;
+  --d-topic-list-data-padding-inline-start: 0.35rem;
+  --d-topic-list-data-padding-inline-end: 0.35rem;
+  --d-topic-list-data-padding-y: 0.875rem;
+  --d-topic-list-metadata-top-space: 0.15rem;
+  --metadata-color: var(--vn-dim);
+  --excerpt-color: var(--vn-dim);
+  --title-color: var(--primary);
+  --title-color--read: color-mix(in srgb, var(--primary) 74%, var(--vn-dim));
+  --topic-title-font-weight: 600;
+  --topic-title-font-weight--visited: 480;
+  --category-badge-border-radius: 0.22rem;
+  --d-new-indicator-color: var(--vn-accent);
+
+  .topic-list-header .topic-list-data,
+  .category-list th,
+  .table-heading {
+    font-weight: 510;
+    font-size: 0.81rem;
+  }
+
+  .topic-list-item .main-link {
+    line-height: 1.4;
+    letter-spacing: -0.012em;
+  }
+
+  .topic-list .link-bottom-line {
+    font-size: 0.875rem;
+    letter-spacing: normal;
+  }
+
+  .badge-category.--style-icon > .d-icon:first-child {
+    padding: 0.24em;
+    border-radius: 0.38em;
+    background: color-mix(in srgb, currentcolor 12%, transparent);
+  }
+
+  .topic-list .badge-notification.unread-posts {
+    top: -0.08em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    box-sizing: border-box;
+    padding: 0.14em 0.4em;
+    color: var(--vn-accent);
+    background: color-mix(in srgb, var(--vn-accent) 13%, transparent);
+    border-radius: 0.38em;
+    font-size: 0.78rem;
+    font-weight: 620;
+  }
+
+  .topic-list .num,
+  .category-list .topics,
+  .latest-topic-list-item .topic-stats {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topic-list .num .badge-posts,
+  .latest-topic-list-item .posts-map {
+    font-weight: 540;
+  }
+
+  .topic-list td.posts:not([class*="heatmap-"]) {
+    color: var(--primary);
+  }
+
+  .topic-list-item-separator .topic-list-data span {
+    background: var(--vn-page);
+  }
+
+  @media (hover: hover) {
+    .latest-topic-list-item:hover {
+      background-color: var(--vn-hover);
+    }
+
+    .main-link a.title:hover {
+      color: var(--vn-accent);
+    }
+  }
+
+  // Keep core's responsive column visibility and all avatar links intact.
+  @media (width >= 64rem) {
+    .topic-list .posters {
+      width: 7.5rem;
+
+      > a + a {
+        margin-inline-start: -0.58rem;
+      }
+
+      .avatar {
+        box-shadow: 0 0 0 2px var(--vn-page);
+      }
+    }
+  }
+
+  // Only rearrange the native single-cell layout, not responsive desktop rows.
+  .topic-list-item > td:has(> .topic-item-metadata) {
+    padding-block: 0.875rem;
+
+    > .pull-left img.avatar {
+      width: 2.375rem;
+      height: 2.375rem;
+    }
+
+    .topic-item-metadata {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.48rem 0.65rem;
+      margin-inline-start: 3.125rem;
+
+      > .topic-item-stats {
+        order: -1;
+        flex: 0 0 100%;
+        min-width: 0;
+        margin: 0;
+        font-size: 0.84rem;
+        color: var(--vn-dim);
+      }
+
+      .age a {
+        color: var(--vn-dim);
+      }
+
+      > .main-link {
+        flex: 1 1 60%;
+        min-width: 0;
+        font-size: 1rem;
+      }
+
+      .topic-excerpt {
+        width: auto;
+      }
+
+      .num.posts-map {
+        min-width: 1.5rem;
+        min-height: 1.5rem;
+        text-align: end;
+        font-size: 0.9375rem;
+      }
+    }
+  }
+
+  // Preserve category colors and respect each site's selected category layout.
+  .category-list {
+    .category-name {
+      letter-spacing: -0.02em;
+      font-weight: 610;
+    }
+
+    .category-description,
+    .topics .unit {
+      color: var(--vn-dim);
+    }
+  }
+
+  :is(.category-boxes, .category-boxes-with-topics) {
+    --d-category-box-background-color: var(--vn-soft);
+    --d-category-border-accent-width: 0.22rem;
+    --category-boxes-description-text-color: var(--vn-dim);
+
+    .category-box {
+      border-radius: 0.9rem;
+    }
+
+    .category-box-inner {
+      border-color: var(--vn-line);
+      border-start-end-radius: 0.9rem;
+      border-end-end-radius: 0.9rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #list-area :is(.topic-list-item, .latest-topic-list-item),
+  .list-controls #navigation-bar > li > a {
+    transition:
+      background-color 160ms var(--vn-ease),
+      color 160ms var(--vn-ease);
+  }
+
+  #list-area .topic-list .posters a {
+    transition: transform 180ms var(--vn-ease);
+
+    &:is(:hover, :focus-visible) {
+      position: relative;
+      z-index: 1;
+      transform: translateY(-2px);
+    }
+  }
+}
+
+.vn-heading {
+  font-weight: 625;
+  font-size: clamp(1.55rem, 2vw, 2rem);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  margin-block: 0 1.25rem;
+}
+
+.welcome-banner--visible .vn-heading,
+.vn-starter {
+  display: none;
+}
+
+@media screen and (width >= 64rem) {
+  #list-area .topic-list .main-link:has(.vn-starter) {
+    padding-inline-start: 3.875rem;
+
+    .vn-starter {
+      display: block;
+      float: inline-start;
+      margin-inline-start: -3.125rem;
+      margin-block-start: 0.125rem;
+
+      .avatar {
+        width: 2.25rem;
+        height: 2.25rem;
+      }
+    }
+  }
+}
+
+.list-controls .navigation-controls:has(.vn-controls) {
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+#list-area .topic-list .link-bottom-line {
+  margin-block-start: 0.25rem;
+}
+
+#list-area .topic-list .topic-excerpt {
+  line-height: 1.5;
+  margin-block-start: 0.35rem;
+}

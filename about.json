@@ -1,0 +1,199 @@
+{
+  "name": "discourse-varnish-theme",
+  "authors": "Keegan George",
+  "theme_version": "0.6.0",
+  "assets": {
+    "geist": "assets/Geist-Variable.woff2",
+    "geist-mono": "assets/GeistMono-Variable.woff2"
+  },
+  "modifiers": {
+    "only_theme_color_schemes": true,
+    "svg_icons": [
+      "paintbrush",
+      "circle",
+      "table-columns",
+      "expand",
+      "far-comment",
+      "eye",
+      "far-pen-to-square",
+      "list",
+      "circle-info",
+      "arrow-down",
+      "arrow-right",
+      "reply",
+      "angles-left",
+      "angles-right",
+      "layer-group",
+      "box-archive",
+      "thumbtack",
+      "clock-rotate-left",
+      "magnifying-glass",
+      "users",
+      "user-group",
+      "certificate",
+      "book-open",
+      "user",
+      "envelope",
+      "inbox",
+      "paper-plane",
+      "bell",
+      "bookmark",
+      "file-pen",
+      "gear",
+      "compass",
+      "circle-check",
+      "flag",
+      "comments",
+      "list-check",
+      "clock",
+      "tags",
+      "arrow-left",
+      "rotate-right"
+    ]
+  },
+  "color_schemes": {
+    "Varnish Indigo": {
+      "primary": "202126",
+      "secondary": "ffffff",
+      "tertiary": "5046ce",
+      "tertiary-med-or-tertiary": "5046ce",
+      "selected": "e2e3ff",
+      "header_background": "ffffff",
+      "header_primary": "202126",
+      "hover": "eff0ff"
+    },
+    "Varnish Indigo Dark": {
+      "primary": "eeeef1",
+      "secondary": "15161a",
+      "tertiary": "a6a5ff",
+      "tertiary-med-or-tertiary": "a6a5ff",
+      "selected": "333359",
+      "header_background": "15161a",
+      "header_primary": "eeeef1",
+      "hover": "272741"
+    },
+    "Varnish Blue": {
+      "primary": "202126",
+      "secondary": "ffffff",
+      "tertiary": "1463be",
+      "tertiary-med-or-tertiary": "1463be",
+      "selected": "d9ebff",
+      "header_background": "ffffff",
+      "header_primary": "202126",
+      "hover": "edf6ff"
+    },
+    "Varnish Blue Dark": {
+      "primary": "eeeef1",
+      "secondary": "15161a",
+      "tertiary": "73b6ff",
+      "tertiary-med-or-tertiary": "73b6ff",
+      "selected": "203f60",
+      "header_background": "15161a",
+      "header_primary": "eeeef1",
+      "hover": "1b2f45"
+    },
+    "Varnish Green": {
+      "primary": "202126",
+      "secondary": "ffffff",
+      "tertiary": "087653",
+      "tertiary-med-or-tertiary": "087653",
+      "selected": "d5f3e5",
+      "header_background": "ffffff",
+      "header_primary": "202126",
+      "hover": "ebfaf3"
+    },
+    "Varnish Green Dark": {
+      "primary": "eeeef1",
+      "secondary": "15161a",
+      "tertiary": "61d6a6",
+      "tertiary-med-or-tertiary": "61d6a6",
+      "selected": "164538",
+      "header_background": "15161a",
+      "header_primary": "eeeef1",
+      "hover": "16342c"
+    },
+    "Varnish Orange": {
+      "primary": "202126",
+      "secondary": "ffffff",
+      "tertiary": "b44709",
+      "tertiary-med-or-tertiary": "b44709",
+      "selected": "ffe3cd",
+      "header_background": "ffffff",
+      "header_primary": "202126",
+      "hover": "fff2e7"
+    },
+    "Varnish Orange Dark": {
+      "primary": "eeeef1",
+      "secondary": "15161a",
+      "tertiary": "ffa56b",
+      "tertiary-med-or-tertiary": "ffa56b",
+      "selected": "573522",
+      "header_background": "15161a",
+      "header_primary": "eeeef1",
+      "hover": "3c291f"
+    },
+    "Varnish Pink": {
+      "primary": "202126",
+      "secondary": "ffffff",
+      "tertiary": "bb306f",
+      "tertiary-med-or-tertiary": "bb306f",
+      "selected": "ffdeec",
+      "header_background": "ffffff",
+      "header_primary": "202126",
+      "hover": "fff0f7"
+    },
+    "Varnish Pink Dark": {
+      "primary": "eeeef1",
+      "secondary": "15161a",
+      "tertiary": "ff93c4",
+      "tertiary-med-or-tertiary": "ff93c4",
+      "selected": "55273f",
+      "header_background": "15161a",
+      "header_primary": "eeeef1",
+      "hover": "3e2031"
+    },
+    "Varnish Purple": {
+      "primary": "202126",
+      "secondary": "ffffff",
+      "tertiary": "7a3fc1",
+      "tertiary-med-or-tertiary": "7a3fc1",
+      "selected": "eddfff",
+      "header_background": "ffffff",
+      "header_primary": "202126",
+      "hover": "f6efff"
+    },
+    "Varnish Purple Dark": {
+      "primary": "eeeef1",
+      "secondary": "15161a",
+      "tertiary": "c49aff",
+      "tertiary-med-or-tertiary": "c49aff",
+      "selected": "442c60",
+      "header_background": "15161a",
+      "header_primary": "eeeef1",
+      "hover": "312342"
+    },
+    "Varnish Graphite": {
+      "primary": "202126",
+      "secondary": "ffffff",
+      "tertiary": "48525f",
+      "tertiary-med-or-tertiary": "48525f",
+      "selected": "e1e5eb",
+      "header_background": "ffffff",
+      "header_primary": "202126",
+      "hover": "f0f2f5"
+    },
+    "Varnish Graphite Dark": {
+      "primary": "eeeef1",
+      "secondary": "15161a",
+      "tertiary": "c0c8d2",
+      "tertiary-med-or-tertiary": "c0c8d2",
+      "selected": "373e48",
+      "header_background": "15161a",
+      "header_primary": "eeeef1",
+      "hover": "292e36"
+    }
+  },
+  "theme_site_settings": {
+    "enable_welcome_banner": true
+  }
+}

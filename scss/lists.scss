@@ -1,0 +1,264 @@
+// Preserve sortable headers, poster cards, and the native bulk selection model.
+@media screen and (width >= 68rem) {
+  :is(#list-area, .user-content, .more-topics__list) .topic-list {
+    --d-topic-list-data-padding-y: 0.875rem;
+    --d-topic-list-data-padding-inline-start: 0.625rem;
+    --d-topic-list-data-padding-inline-end: 0.625rem;
+    --table-border-color: var(--vn-line);
+    --topic-title-font-weight: 590;
+    --topic-title-font-weight--visited: 490;
+    --d-topic-list-header-text-color: var(--vn-dim);
+    --d-topic-list-title-font-size: 1rem;
+    --d-topic-list-data-font-size: 0.875rem;
+    --metadata-color: var(--vn-dim);
+
+    .topic-list-data {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .main-link .title {
+      letter-spacing: -0.014em;
+      line-height: 1.4;
+    }
+
+    .link-bottom-line {
+      margin-block-start: 0.15rem;
+      font-size: 0.9375rem;
+
+      .badge-category__wrapper {
+        min-height: 1.5rem;
+        align-items: center;
+      }
+    }
+  }
+}
+
+.vn-stat-icon,
+.vn-byline {
+  display: none;
+}
+
+@media screen and (width >= 64rem) {
+  :is(#list-area, .more-topics__list) .topic-list {
+    .link-bottom-line {
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--vn-dim);
+
+      .vn-byline {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-size: 0.8125rem;
+        font-weight: 490;
+      }
+
+      .vn-byline:has(+ .badge-category__wrapper)::after {
+        content: "";
+        width: 3px;
+        height: 3px;
+        margin-inline-start: 0.45rem;
+        border-radius: 50%;
+        background: currentcolor;
+        opacity: 0.65;
+      }
+    }
+
+    .topic-list-header .topic-list-data {
+      color: var(--vn-dim);
+      font-weight: 540;
+    }
+
+    .topic-list-item .posters {
+      text-align: end;
+      padding-inline-end: 1.25rem;
+    }
+
+    .topic-list-item:not(.bulk-selected, .highlighted, .selected):is(
+        :hover,
+        :focus-within
+      ) {
+      > .topic-list-data {
+        background-color: color-mix(in srgb, var(--vn-accent) 6%, transparent);
+
+        &:first-child {
+          border-start-start-radius: 0.75rem;
+          border-end-start-radius: 0.75rem;
+        }
+
+        &:last-child {
+          border-start-end-radius: 0.75rem;
+          border-end-end-radius: 0.75rem;
+        }
+      }
+
+      .main-link .title {
+        color: var(--vn-accent);
+      }
+    }
+  }
+}
+
+.more-topics__container {
+  margin-block-start: 1.75rem;
+
+  .more-topics__list-title {
+    padding-inline: 0;
+    font-size: 1.125rem;
+    font-weight: 620;
+    letter-spacing: -0.025em;
+    margin-block-end: 0.625rem;
+  }
+
+  .more-topics__browse-more {
+    margin-block-start: 1rem;
+    padding-inline: 0;
+    color: var(--vn-dim);
+    font-size: 0.9rem;
+    font-weight: 450;
+    line-height: 1.65;
+
+    a {
+      font-weight: 540;
+    }
+  }
+
+  .topic-list {
+    --d-topic-list-header-background-color: transparent;
+    --d-topic-list-data-padding-y: 0.75rem;
+  }
+}
+
+// This is a reading list, not the sortable discovery table. Keep native
+// column semantics and leave any tab switchers or plugin controls visible.
+.desktop-view #suggested-topics .topic-list {
+  --d-topic-list-data-padding-y: 0.65rem;
+  --topic-title-font-weight--visited: 530;
+  --topic-title-font-weight: 640;
+  border-collapse: separate;
+  border-spacing: 0 0.25rem;
+
+  .topic-list-header:not(:has(.nav, a, button, input, [tabindex])) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .topic-list-body,
+  .topic-list-item,
+  .topic-list-data {
+    border: 0;
+  }
+
+  .main-link {
+    padding-inline-start: 0.875rem;
+  }
+
+  .link-bottom-line {
+    margin-block-start: 0.15rem;
+    font-size: 0.89rem;
+    line-height: 1.45;
+
+    .badge-category__wrapper {
+      min-height: 1.25rem;
+    }
+  }
+
+  .vn-stat-icon {
+    display: inline-flex;
+    margin-inline-end: 0.375rem;
+    vertical-align: middle;
+
+    .d-icon {
+      font-size: 0.875rem;
+      color: var(--vn-dim);
+    }
+  }
+
+  td.num {
+    white-space: nowrap;
+    font-size: 0.84rem;
+    width: 4.25rem;
+  }
+
+  td.activity {
+    width: 3.25rem;
+    padding-inline-end: 0.875rem;
+    text-align: end;
+  }
+}
+
+.more-topics__lists.single-list #suggested-topics {
+  .more-topics__list-title {
+    margin-block-end: 0.5rem;
+    padding-block-start: 1.375rem;
+    border-block-start: 1px solid var(--vn-line);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(#list-area, .more-topics__list) .topic-list-item > td {
+    transition: background-color 150ms var(--vn-ease);
+  }
+}
+
+.vn-row {
+  .topic-statuses:empty {
+    display: none;
+  }
+
+  .topic-statuses .topic-status {
+    color: var(--vn-dim);
+  }
+
+  .vn-row__replies {
+    display: inline-flex;
+    gap: 0.3rem;
+    align-items: center;
+  }
+
+  .vn-row__count {
+    font-weight: 620;
+    line-height: 1.3;
+    background: var(--vn-soft);
+    color: var(--vn-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .title {
+    font-size: 0.95rem;
+    line-height: 1.42;
+  }
+}
+
+// Avoid a double-inset edge on small screens; the list is the page.
+@media (width < 48rem) {
+  #main-outlet:has(.list-container #list-area) {
+    --vn-page: var(--vn-bg);
+  }
+}
+
+.mobile-view .top-lists .period-chooser {
+  max-width: 100%;
+
+  .selected-name {
+    font-size: 1.125rem;
+    white-space: normal;
+    text-align: start;
+  }
+}
+
+:is(#list-area, .user-content, .more-topics__list)
+  .topic-list
+  a.title:focus-visible {
+  outline: 2px solid var(--vn-accent);
+  outline-offset: 2px;
+}
+
+.period-chooser {
+  --primary-med-or-secondary-high: var(--vn-dim);
+}

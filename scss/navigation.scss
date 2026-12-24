@@ -1,0 +1,362 @@
+// Keep core's sticky wrapper, header measurements and menu stacking intact.
+.d-header {
+  --header_primary: var(--primary);
+  --header_primary-high: var(--primary-high);
+  --header_primary-medium: var(--vn-dim);
+  --header_primary-low-mid: var(--vn-dim);
+  --d-header-icon-color: var(--vn-dim);
+  --d-header-icon-color--hover: var(--primary);
+  --d-header-icon-color--active: var(--vn-accent);
+  --d-header-icon-background--hover: var(--vn-hover);
+  --d-header-icon-background--active: color-mix(
+    in srgb,
+    var(--vn-accent) 11%,
+    transparent
+  );
+  background-color: var(--vn-bg);
+  box-shadow: 0 1px 0 var(--vn-line);
+
+  // Blur only the backing layer; fixed drawers must stay viewport-relative.
+  @supports (backdrop-filter: blur(1px)) {
+    position: relative;
+    isolation: isolate;
+    background-color: transparent;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: color-mix(in srgb, var(--vn-bg) 88%, transparent);
+      backdrop-filter: saturate(135%) blur(18px);
+    }
+  }
+
+  #site-text-logo {
+    font-weight: 660;
+    letter-spacing: -0.04em;
+    color: var(--primary);
+  }
+
+  .header-sidebar-toggle button,
+  .d-header-icons .icon {
+    border-radius: 0.7rem;
+
+    > .d-icon {
+      font-size: 1.28rem;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--vn-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  .header-sidebar-toggle button {
+    color: var(--vn-dim);
+
+    &:is(:hover, :focus-visible) {
+      color: var(--primary);
+      background: var(--vn-hover);
+    }
+
+    > .d-icon {
+      color: inherit;
+    }
+  }
+
+  .d-header-icons .icon img.avatar {
+    box-shadow: 0 0 0 1px var(--vn-line);
+  }
+
+  .d-header-icons .badge-notification {
+    font-weight: 610;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 0 0 2px var(--vn-bg);
+  }
+
+  @media (width <= 40rem) {
+    .header-sidebar-toggle button {
+      margin-inline-end: 0.4rem;
+    }
+
+    #site-text-logo {
+      font-size: 1.2rem;
+    }
+  }
+}
+
+// One set of row states for the fixed rail and the hamburger menu. Avoid
+// overriding widths or visibility: these are also used by sidebar plugins.
+.sidebar-wrapper,
+.hamburger-panel {
+  --d-sidebar-background: var(--vn-bg);
+  --d-sidebar-footer-fade: var(--vn-bg);
+  --d-sidebar-border-color: transparent;
+  --d-sidebar-section-border-color: var(--vn-line);
+  --d-sidebar-header-color: var(--vn-dim);
+  --d-sidebar-header-icon-color: var(--vn-dim);
+  --d-sidebar-header-text-transform: none;
+  --d-sidebar-header-font-weight: 540;
+  --d-sidebar-link-color: color-mix(in srgb, var(--primary) 78%, var(--vn-dim));
+  --d-sidebar-link-icon-color: var(--vn-dim);
+  --d-sidebar-link-badge-color: var(--vn-dim);
+  --d-sidebar-prefix-background: var(--vn-soft);
+  --d-sidebar-suffix-color: var(--vn-accent);
+  --d-sidebar-highlight-background: var(--vn-hover);
+  --d-sidebar-highlight-color: var(--primary);
+  --d-sidebar-highlight-prefix-background: var(--vn-hover);
+  --d-sidebar-highlight-hover-background: var(--vn-soft);
+  --d-sidebar-active-background: color-mix(
+    in srgb,
+    var(--vn-accent) 11%,
+    transparent
+  );
+  --d-sidebar-active-color: var(--vn-accent);
+  --d-sidebar-active-icon-color: var(--vn-accent);
+  --d-sidebar-active-suffix-color: var(--vn-accent);
+  --d-sidebar-active-font-weight: 570;
+  --d-sidebar-row-height: 2.5rem;
+  --d-sidebar-row-horizontal-padding: 0.65rem;
+  --d-sidebar-vertical-gap: 0.18rem;
+  --d-sidebar-section-link-prefix-margin-right: 0.68rem;
+  --d-sidebar-section-link-prefix-width: 1.4rem;
+  --category-badge-border-radius: 0.26rem;
+
+  .sidebar-section-header-wrapper,
+  .sidebar-section-link-wrapper .sidebar-section-link {
+    border-radius: 0.72rem;
+  }
+
+  .sidebar-section-header-text {
+    font-size: 0.8rem;
+    letter-spacing: 0;
+  }
+
+  .sidebar-section-link {
+    font-size: 0.94rem;
+    letter-spacing: -0.01em;
+
+    &:is(.active, .sidebar-section-link--active, .exact-url-match) {
+      box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--vn-accent) 16%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--vn-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  // Core passes the configured icon color on the prefix itself.
+  .sidebar-section-link-prefix.icon[style] {
+    height: var(--d-sidebar-section-link-prefix-width);
+    border-radius: 0.4rem;
+    background: color-mix(in srgb, currentcolor 13%, transparent);
+
+    .prefix-icon {
+      font-size: 0.86rem;
+    }
+  }
+
+  .sidebar-section-link-content-badge,
+  .sidebar-section-link-suffix {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (pointer: coarse) {
+    --d-sidebar-row-height: 2.85rem;
+  }
+}
+
+.sidebar-wrapper .sidebar-section-wrapper {
+  padding-block: 0.6rem;
+}
+
+.hamburger-panel .menu-panel {
+  --d-sidebar-background: var(--vn-raised);
+  --d-sidebar-footer-fade: var(--vn-raised);
+  background: var(--vn-raised);
+  border-color: var(--vn-line);
+  box-shadow: var(--vn-shadow);
+
+  &.drop-down {
+    border-radius: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .d-header .header-sidebar-toggle button,
+  .d-header .d-header-icons .icon,
+  :is(.sidebar-wrapper, .hamburger-panel) .sidebar-section-link {
+    transition:
+      background-color 180ms var(--vn-ease),
+      color 160ms var(--vn-ease),
+      box-shadow 180ms var(--vn-ease);
+  }
+
+  .d-header .d-header-icons .icon > .d-icon {
+    transition:
+      transform 180ms var(--vn-ease),
+      color 160ms var(--vn-ease);
+  }
+
+  .d-header .d-header-icons .icon:active > .d-icon {
+    transform: scale(0.92);
+  }
+}
+
+// Use the same optical centre for the sidebar icon and its header toggle.
+@media screen and (48rem <= width < 68rem) {
+  body.has-sidebar-page:not(
+      .vn-split,
+      .vn-directory,
+      .vn-panel,
+      .admin-interface
+    )
+    .header-sidebar-toggle {
+    margin-inline-start: 0.6rem;
+  }
+}
+
+:is(.sidebar-wrapper, .hamburger-panel)
+  :is(
+    .sidebar-section-header,
+    .sidebar-section-header-wrapper .btn,
+    .sidebar-footer-actions-button,
+    .sidebar-panel-header .btn
+  ):focus-visible {
+  outline: 2px solid var(--vn-accent);
+  outline-offset: -2px;
+}
+
+// The icon, text and keyboard hint launch one search panel. Paint only the wrapper.
+:is(.sidebar-wrapper, .hamburger-panel) .sidebar-search__input-container {
+  --token-color-background-input: transparent;
+  gap: 0.5rem;
+  padding-inline: 0.75rem 0.625rem;
+  border-radius: 0.75rem;
+  border-color: var(--vn-line);
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+
+  &:hover {
+    background: var(--vn-hover);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--vn-accent);
+    outline-offset: 1px;
+  }
+
+  .sidebar-search__input[type="text"] {
+    min-width: 0;
+    background: transparent;
+    font-size: 0.9rem;
+    box-shadow: none;
+
+    &::placeholder {
+      color: var(--vn-dim);
+      opacity: 1;
+    }
+  }
+
+  .sidebar-search__icon.btn {
+    color: var(--vn-dim);
+    background: transparent;
+    font-size: 0.9rem;
+  }
+
+  .sidebar-search__shortcut-hint {
+    margin: 0;
+    padding: 0.125rem 0.375rem;
+    color: var(--vn-dim);
+    font-size: 0.75rem;
+    background: transparent;
+    border: 1px solid var(--vn-line);
+    border-radius: 0.375rem;
+  }
+}
+
+// The search dialog is the field. Keep the sticky search row opaque when
+// results scroll beneath it, using the same surface as the modal.
+.d-modal.admin-search-modal {
+  --content-border-color: var(--vn-line);
+  --d-hover: var(--vn-soft);
+
+  .d-modal__container {
+    padding-block: 0;
+    border-radius: var(--d-border-radius-large);
+    overflow: hidden;
+  }
+
+  .d-modal__body {
+    gap: 0;
+    padding: 0;
+    scroll-padding-block-start: 3.5rem;
+  }
+
+  .admin-search__input-container {
+    background: var(--vn-raised);
+    padding: 0;
+
+    &.--has-results {
+      padding-block-end: 0;
+      box-shadow: inset 0 -1px var(--vn-line);
+    }
+  }
+
+  .admin-search__input-group {
+    height: 3.5rem;
+    padding-inline: 1.125rem;
+    gap: 0.75rem;
+    border: 0;
+    outline: none;
+
+    &:focus-within .admin-search__input-icon {
+      color: var(--vn-accent);
+    }
+  }
+
+  .admin-search__input-field[type="text"] {
+    padding-inline: 0;
+    min-width: 0;
+    box-shadow: none;
+    caret-color: var(--vn-accent);
+
+    &::placeholder {
+      color: var(--vn-dim);
+      opacity: 1;
+    }
+  }
+
+  .admin-search__no-results {
+    margin: 0;
+    padding: 1rem 1.125rem;
+    color: var(--vn-dim);
+    overflow-wrap: anywhere;
+  }
+
+  .admin-search__results:has(.admin-search__result) {
+    padding: 0.5rem;
+  }
+
+  .admin-search__result {
+    border: 0;
+    border-radius: var(--d-border-radius);
+
+    &:focus-within {
+      outline: 2px solid var(--vn-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  .admin-search__result-name {
+    font-weight: 550;
+  }
+
+  .admin-search__result-description {
+    color: var(--vn-dim);
+    line-height: 1.5;
+  }
+}

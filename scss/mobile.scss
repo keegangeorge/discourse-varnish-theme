@@ -1,0 +1,813 @@
+// Discourse selects mobile markup separately from viewport size. Do not
+// apply this compact navigation to a narrow desktop or embedded composer.
+.mobile-view {
+  --vn-gutter: clamp(0.75rem, 4vw, 1.125rem);
+  --vn-touch: 2.625rem;
+
+  .d-header .wrap,
+  body:not(.has-full-page-chat, .discourse-boards-board) #main-outlet-wrapper {
+    padding-inline: var(--vn-gutter);
+  }
+
+  .d-header .d-header-icons .icon {
+    min-height: var(--vn-touch);
+  }
+
+  #topic-title h1 {
+    text-wrap: balance;
+  }
+
+  .search-header .search-types .search-types__type {
+    padding-inline: 0.5rem;
+  }
+
+  .login-page-cta__buttons #new-account-link {
+    min-height: var(--vn-touch);
+  }
+
+  .btn.btn-social.passkey-login-button {
+    color: var(--primary);
+    background: var(--vn-raised);
+    border: 1px solid var(--vn-line);
+
+    .d-icon {
+      color: currentcolor;
+    }
+
+    &:active {
+      background: var(--vn-soft);
+    }
+  }
+
+  .vn-heading {
+    margin-block-end: 0.875rem;
+  }
+
+  // Avoid a stranded second row of just two icon buttons on category pages.
+  .list-controls .navigation-container {
+    --nav-space: 0.625rem;
+    --d-nav-font-size: 0.9375rem;
+
+    .category-breadcrumb {
+      gap: 0.5rem;
+      min-width: 0;
+
+      > li {
+        margin-inline: 0;
+        max-width: 100%;
+      }
+
+      .select-kit {
+        max-width: 100%;
+      }
+
+      .select-kit-header {
+        min-height: var(--vn-touch);
+      }
+    }
+
+    #navigation-bar:has(.list-control-toggle-link-trigger) {
+      padding: 0;
+
+      > li > button {
+        min-height: calc(var(--vn-touch) - 2px);
+        color: var(--primary);
+        padding-inline: 0.875rem;
+      }
+    }
+
+    .navigation-controls {
+      gap: 0.5rem;
+      margin-inline-start: auto;
+
+      .btn.no-text,
+      .select-kit-header {
+        min-inline-size: var(--vn-touch);
+        min-block-size: var(--vn-touch);
+      }
+    }
+  }
+
+  @media (width < 36rem) {
+    .list-controls
+      .category-navigation:has(#navigation-bar)
+      .category-breadcrumb:not(:empty) {
+      flex-basis: 100%;
+    }
+  }
+
+  // Keep Dismiss in the toolbar instead of covering the last visible topic.
+  // The native combo still owns confirmation and the stop-tracking menu.
+  .navigation-controls:has(.dismiss-container-top:not(:empty)) {
+    display: contents;
+
+    .dismiss-container-top {
+      position: static;
+      transform: none;
+      order: 1;
+      margin-inline-start: auto;
+
+      .dismiss-read {
+        min-height: var(--vn-touch);
+        box-shadow: none;
+      }
+    }
+  }
+
+  .top-lists .period-chooser {
+    .period-chooser-header {
+      display: flex;
+      align-items: center;
+      min-height: var(--vn-touch);
+    }
+
+    .selected-name {
+      min-width: 0;
+      line-height: 1.4;
+    }
+
+    .selected-name .top-date-string {
+      font-size: 0.875rem;
+      color: var(--vn-dim);
+    }
+  }
+
+  :is(#list-area, .more-topics__list, .user-content) .topic-list {
+    .topic-list-item .topic-item-stats {
+      .num.activity,
+      .badge-category__wrapper,
+      .discourse-tag {
+        font-size: 0.8125rem;
+        color: var(--vn-dim);
+      }
+
+      .num.activity {
+        white-space: nowrap;
+      }
+
+      .topic-item-stats__category-tags {
+        min-width: 0;
+      }
+    }
+
+    // With no category or tags, place the title next to the avatar
+    // instead of leaving an empty metadata line above it.
+    .topic-item-metadata:not(
+      :has(
+        .topic-item-stats__category-tags :is(.badge-category, .discourse-tag)
+      )
+    ) {
+      .main-link {
+        order: 0;
+      }
+
+      .pull-right {
+        order: 1;
+      }
+
+      .topic-item-stats {
+        order: 2;
+        margin-block: 0.25rem 0;
+      }
+    }
+
+    .topic-list-item .main-link {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .main-link .title {
+      line-height: 1.4;
+      letter-spacing: -0.012em;
+    }
+
+    .topic-excerpt {
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      color: var(--vn-dim);
+    }
+
+    .topic-list-item .num.posts {
+      font-size: 0.875rem;
+      color: var(--vn-dim);
+    }
+
+    .badge-notification.unread-posts {
+      font-size: 0.8125rem;
+    }
+  }
+
+  #list-area .category-list-item {
+    margin-block-end: 1.375rem;
+    border-inline-start-width: 0.25rem;
+
+    .topic-list {
+      th.main-link {
+        font-size: 1rem;
+        padding-block: 0.125rem 0.375rem;
+      }
+
+      th.main-link h3 {
+        font-size: 1.125rem;
+        font-weight: 620;
+        letter-spacing: -0.02em;
+      }
+
+      td.main-link {
+        font-size: 1rem;
+        line-height: 1.4;
+        padding-block: 0.75rem;
+      }
+
+      td.num {
+        font-size: 0.875rem;
+      }
+
+      .relative-date {
+        font-size: 0.8125rem;
+        color: var(--vn-dim);
+        white-space: nowrap;
+      }
+    }
+  }
+
+  // Align the author's name and timestamp with the avatar, including
+  // multi-line user badges. Preserve the full reading width below them.
+  .topic-post {
+    .topic-meta-data {
+      margin-inline-start: 2.875rem;
+      min-block-size: 2.125rem;
+    }
+
+    .cooked p > img:only-child:not(.emoji, .avatar, .onebox-avatar) {
+      border-radius: 0.875rem;
+    }
+
+    nav.post-controls .actions {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+
+      .btn {
+        min-height: var(--vn-touch);
+      }
+
+      .btn.no-text {
+        min-width: var(--vn-touch);
+      }
+
+      .btn-flat:not(
+          .has-like,
+          .has-reaction,
+          .active,
+          .bookmark,
+          .bookmarked,
+          .like,
+          .delete,
+          .btn-danger
+        )
+        .d-icon {
+        color: var(--vn-dim);
+      }
+    }
+  }
+
+  .topic-map .topic-map__views-trigger {
+    min-height: 2.25rem;
+  }
+
+  #topic-progress-wrapper #topic-progress {
+    padding-inline: 0.75rem;
+    border-radius: 0.875rem;
+    background-color: var(--vn-page);
+
+    .nums {
+      font-size: 1rem;
+      min-width: 4.5ch;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .more-topics__list .topic-list thead:not(:has(button, [role="button"], a)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  // Keep the composer usable when the virtual keyboard shortens the viewport.
+  #reply-control.open {
+    .reply-area .submit-panel {
+      padding-block-end: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    .submit-panel .btn {
+      min-height: var(--vn-touch);
+    }
+
+    .d-editor-button-bar .btn {
+      min-height: 2.375rem;
+      min-width: 2.375rem;
+    }
+  }
+
+  .search-container {
+    .search-info {
+      background: transparent;
+      padding-block: 0.5rem;
+    }
+
+    .search-advanced .result-count {
+      font-size: 1.1875rem;
+      line-height: 1.35;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .search-results {
+      padding-inline: 0;
+    }
+
+    .fps-result {
+      gap: 0.75rem;
+      margin-block-end: 1.5rem;
+    }
+
+    .fps-result .author {
+      flex: 0 0 2.25rem;
+      width: 2.25rem;
+      margin-inline: 0;
+    }
+
+    .fps-result .author img.avatar {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+
+    .fps-result .fps-topic {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .fps-result .blurb {
+      line-height: 1.5;
+    }
+  }
+
+  :is(.user-main, .search-header, .group) .horizontal-overflow-nav {
+    --d-content-background: var(--vn-bg);
+
+    .nav-pills > li > :is(a, button) {
+      min-block-size: var(--vn-touch);
+      box-sizing: border-box;
+    }
+
+    .d-overflow-controls__btn {
+      min-inline-size: 2rem;
+    }
+  }
+
+  .user-main {
+    .about .details .primary {
+      row-gap: 0.625rem;
+    }
+
+    .messages-nav.nav-pills {
+      font-size: 0.875rem;
+    }
+
+    .user-content .topic-list-item {
+      .pull-left img.avatar {
+        width: 2.375rem;
+        height: 2.375rem;
+      }
+
+      .topic-item-metadata.right {
+        margin-inline-start: 3.125rem;
+      }
+
+      td.topic-list-data {
+        padding-block: 0.875rem;
+      }
+
+      .main-link,
+      .main-link .title {
+        font-size: 1rem;
+        font-weight: 590;
+      }
+
+      &.visited .main-link .title {
+        font-weight: 480;
+      }
+
+      .badge-notification.unread-posts {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        min-width: 1.5rem;
+        min-height: 1.5rem;
+        box-sizing: border-box;
+        border-radius: 0.375rem;
+        background: var(--vn-soft);
+        color: var(--vn-accent);
+        font-weight: 620;
+      }
+    }
+
+    .user-preferences {
+      .controls > :is(input[type="text"], input[type="url"], .select-kit),
+      .control-group > .timezone-input {
+        width: 100%;
+        max-width: 100%;
+      }
+
+      .checkbox-label {
+        min-height: 2.25rem;
+        padding-block: 0.375rem;
+        box-sizing: border-box;
+        line-height: 1.45;
+      }
+
+      .checkbox-label input[type="checkbox"] {
+        width: 1.125rem;
+        height: 1.125rem;
+        flex-shrink: 0;
+        accent-color: var(--vn-accent);
+      }
+    }
+
+    .user-preferences .btn {
+      white-space: normal;
+      max-inline-size: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .user-preferences .color-scheme > .controls:has(.control-subgroup) {
+      display: grid;
+      gap: 0.75rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+    }
+
+    .user-preferences .color-scheme .control-subgroup {
+      margin: 0;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .user-preferences .control-label {
+      font-size: 1.125rem;
+      font-weight: 610;
+      color: var(--primary);
+      letter-spacing: -0.016em;
+    }
+
+    .user-preferences .instructions {
+      line-height: 1.45;
+      color: var(--vn-dim);
+    }
+  }
+
+  .groups-header {
+    row-gap: 0.625rem;
+  }
+
+  .groups-header .groups-header-filters {
+    width: 100%;
+    min-width: 0;
+    gap: 0.5rem;
+
+    .groups-header-filters-name,
+    .groups-header-filters-type,
+    .select-kit {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      margin: 0;
+    }
+  }
+
+  .groups-index .groups-boxes {
+    margin-block-start: 0;
+  }
+
+  .groups-index .group-box,
+  .badge-card,
+  .discourse-boards-board-card {
+    border-radius: 0.875rem;
+    background: var(--vn-page);
+    border-color: var(--vn-line);
+  }
+
+  .discourse-boards-manage {
+    .discourse-boards-boards-grid {
+      gap: 0.875rem;
+      margin-block-start: 0.875rem;
+    }
+
+    .discourse-boards-board-card__footer {
+      border-color: var(--vn-line);
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .discourse-boards-badge,
+    .discourse-boards-board-card__no-columns {
+      font-size: 0.8125rem;
+      color: var(--vn-dim);
+      background: transparent;
+      padding-inline: 0;
+    }
+
+    .discourse-boards-board-card__owner .avatar {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  .post-list-item__header .btn.expand-item,
+  .sidebar-panel-header__row .btn.sidebar-toggle-all-sections {
+    min-height: var(--vn-touch);
+    min-width: var(--vn-touch);
+  }
+
+  .chat-message-info__username__name,
+  .d-multi-select-trigger .d-multi-select-trigger__selected-item {
+    min-height: 1.5rem;
+  }
+
+  .c-navbar__actions .btn.chat-channel-list-options-button,
+  .d-header .topic-header-extra .btn.no-text {
+    min-width: var(--vn-touch);
+    min-height: var(--vn-touch);
+  }
+
+  .discourse-boards-board-viewer {
+    .discourse-boards-board-viewer__header {
+      padding-inline: 0.375rem;
+      margin-block-end: 0.75rem;
+
+      .btn.no-text {
+        min-height: var(--vn-touch);
+        min-width: var(--vn-touch);
+
+        --d-button-flat-icon-color: var(--vn-dim);
+      }
+    }
+
+    .discourse-boards-board-viewer__title-wrapper {
+      min-width: 0;
+    }
+
+    .discourse-boards-board-viewer__title {
+      font-size: 1.3125rem;
+      line-height: 1.25;
+      letter-spacing: -0.026em;
+      font-weight: 620;
+      overflow-wrap: anywhere;
+    }
+
+    .discourse-boards-board-container {
+      gap: 0.75rem;
+      padding-inline: 0.375rem;
+      scroll-padding-inline: 0.375rem;
+    }
+
+    .discourse-boards-column {
+      --discourse-boards-column-header-height: 2rem;
+      border-radius: 0.875rem;
+      flex-basis: min(78vw, 19rem);
+      box-sizing: border-box;
+    }
+
+    .discourse-boards-card {
+      box-shadow: none;
+      border-radius: var(--d-border-radius);
+      background-color: var(--vn-raised);
+    }
+
+    .discourse-boards-card__title {
+      font-weight: 510;
+      line-height: 1.4;
+    }
+  }
+
+  .chat-browse-view__cards:has(> .chat-channel-card:only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (width < 30rem) {
+    .chat-browse-view .chat-browse-view__cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .chat-channel-card .toggle-channel-membership-button {
+    min-block-size: var(--vn-touch);
+  }
+
+  .chat-time {
+    font-size: 0.8125rem;
+    color: var(--vn-dim);
+  }
+
+  .d-page-header {
+    .d-page-header__title-row:has(.d-page-header__actions) {
+      flex-wrap: nowrap;
+      gap: 0.75rem;
+    }
+
+    .d-page-header__actions {
+      flex-shrink: 0;
+    }
+
+    .d-page-header__title {
+      min-width: 0;
+      font-size: 1.625rem;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+      overflow-wrap: anywhere;
+    }
+
+    .d-page-header__actions .btn.no-text {
+      min-width: var(--vn-touch);
+      min-height: var(--vn-touch);
+    }
+
+    .d-page-header__description {
+      margin-block-start: 0.625rem;
+      line-height: 1.5;
+    }
+  }
+}
+
+// FormKit defaults to a 325px field minimum, even inside inset sections.
+.mobile-view .admin-interface {
+  .admin-detail:has(> .settings),
+  .admin-config-area__settings.admin-detail,
+  .admin-detail .admin-filtered-site-settings {
+    padding-inline: 0;
+  }
+
+  .admin-detail .settings {
+    min-width: 0;
+  }
+
+  .admin-site-settings-filter-controls .controls {
+    gap: 0.5rem;
+    padding-block-end: 0.5rem;
+    width: 100%;
+
+    > .btn,
+    > .admin-site-settings-filter-controls__input {
+      margin: 0;
+    }
+
+    .admin-site-settings-filter-controls__input {
+      flex: 1 1 7rem;
+      min-width: 0;
+      max-width: none;
+    }
+  }
+
+  .form-kit .form-kit__container-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .form-kit__control-checkbox-content,
+  .form-kit__container-description,
+  .form-kit__control-checkbox-description {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .file-uploader,
+  .file-uploader__preview,
+  .d-editor {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .file-uploader__controls {
+    flex-wrap: wrap;
+  }
+
+  .admin-watched-words {
+    // Anchor the invisible file input to its own label, not the page.
+    .watched-words-uploader {
+      position: relative;
+    }
+
+    .watched-words-uploader .hidden-upload-field {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .admin-detail.watched-words-detail {
+      padding-inline: 0;
+      float: none;
+    }
+
+    .watched-word-input .watched-word-input-field {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+    }
+  }
+
+  .admin-problem-checks__items {
+    table-layout: fixed;
+    width: 100%;
+
+    .d-table__row {
+      border-radius: var(--d-border-radius);
+    }
+
+    .d-table__cell.--detail {
+      gap: 0.75rem;
+      text-align: end;
+    }
+
+    .d-table__mobile-label {
+      flex-shrink: 0;
+      color: var(--vn-dim);
+    }
+  }
+
+  .chart__filters {
+    min-inline-size: 0;
+
+    .d-date-time-input-range {
+      flex-wrap: wrap;
+    }
+
+    .d-date-time-input {
+      flex: 1 1 10rem;
+      min-width: 0;
+    }
+
+    .d-date-input {
+      min-width: 0;
+    }
+  }
+
+  .db-skeleton__metric-row {
+    flex-wrap: wrap;
+  }
+}
+
+// Core switches to desktop markup on landscape phones and small tablets.
+// Leave the sidebar in place; make the content fit the remaining track.
+@media screen and (48rem <= width < 68rem) {
+  .user-preferences .input-xxlarge {
+    max-inline-size: 100%;
+  }
+
+  .admin-interface {
+    .admin-logo-form .admin-config-area-card-section {
+      box-sizing: border-box;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .db-section__row-block-title .db-link-arrow {
+      inset-inline-end: 0;
+      margin-inline: 0;
+    }
+
+    .db-section__subheader,
+    .db-section__metrics {
+      flex-wrap: wrap;
+      min-width: 0;
+      row-gap: 0.75rem;
+    }
+  }
+}
+
+// Admin checks contain long identifiers and hostnames. Keep every cell
+// readable without extending the entire document beyond its viewport.
+.admin-interface .admin-problem-checks__items .d-table__cell.--detail {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.admin-interface
+  .admin-logo-form
+  :is(#control-logo, #control-mobile_logo, #control-logo_small)
+  .file-uploader.has-image
+  .file-uploader__preview {
+  background-color: #fff;
+}
+
+@media (pointer: coarse), (width < 48rem) {
+  // Mobile Safari magnifies focused text inputs rendered under 16px.
+  #topic-query-filter-input,
+  .select-kit .select-kit-body input.filter-input,
+  .form-kit input.form-kit__control-password,
+  .cm-editor .cm-content {
+    font-size: max(1rem, 16px);
+  }
+}

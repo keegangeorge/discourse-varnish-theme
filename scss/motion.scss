@@ -1,0 +1,106 @@
+@media (prefers-reduced-motion: no-preference) {
+  .vn-row,
+  .vn-segments :is(button, a),
+  .vn-browser button,
+  .vn-dock .d-editor-textarea-column,
+  .vn-dock .docked-composer__submit-btn,
+  .topic-post nav.post-controls button {
+    transition:
+      color 150ms ease,
+      background-color 180ms ease,
+      border-color 200ms ease,
+      box-shadow 220ms var(--vn-ease),
+      transform 260ms var(--vn-ease);
+  }
+
+  .vn-segments :is(button, a):active,
+  .vn-browser button:active {
+    transform: scale(0.955);
+  }
+
+  .vn-split .sidebar-container {
+    transition:
+      width 200ms var(--vn-ease),
+      background-color 160ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .vn-segments [aria-pressed="true"] .d-icon,
+  .vn-segments [aria-current] .d-icon,
+  .vn-row__count,
+  .vn-row__meta .d-icon {
+    transition: color 200ms var(--vn-ease);
+  }
+
+  .vn-row[aria-current] {
+    animation: vn-select 220ms var(--vn-ease);
+  }
+
+  .vn-details {
+    animation: vn-rise 180ms var(--vn-ease);
+  }
+
+  .vn-dock .d-editor-button-bar__wrap {
+    transition:
+      max-height 190ms var(--vn-ease),
+      opacity 145ms ease,
+      visibility 145ms;
+  }
+
+  .vn-dock .docked-composer__submit-btn:enabled:hover {
+    transform: translateY(-2px);
+  }
+
+  .vn-split
+    .sidebar-container
+    :is(
+      .sidebar-section-link-content-text,
+      .sidebar-section-link-suffix,
+      .sidebar-section-header-wrapper,
+      .sidebar-section-link-content-badge
+    ) {
+    transition: opacity 140ms ease;
+  }
+
+  :is(.vn-split, .vn-focus) #topic-title {
+    animation: vn-rise 260ms var(--vn-ease);
+  }
+}
+
+@keyframes vn-rise {
+  from {
+    opacity: 0.25;
+    transform: translateY(7px);
+  }
+}
+
+@keyframes vn-select {
+  from {
+    background-color: color-mix(in srgb, var(--vn-accent) 22%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vn-row .title,
+  .vn-row__meta {
+    transition: color 180ms ease;
+  }
+
+  .vn-search {
+    transition:
+      border-color 175ms,
+      box-shadow 220ms var(--vn-ease);
+  }
+
+  .varnish-palette__choice {
+    transition: background-color 150ms ease;
+  }
+
+  .varnish-palette__choice .d-icon {
+    transition: transform 220ms var(--vn-ease);
+  }
+
+  .varnish-palette__choice:hover .d-icon {
+    transform: scale(1.17);
+  }
+}

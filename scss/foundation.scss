@@ -1,0 +1,97 @@
+@if $use-geist == "true" {
+  @font-face {
+    font-family: "Varnish Geist";
+    src: url($geist) format("woff2");
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "Varnish Mono";
+    src: url($geist-mono) format("woff2");
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+  }
+
+  :root {
+    --font-family: "Varnish Geist", system-ui, sans-serif;
+    --heading-font-family: var(--font-family);
+    --d-font-family--monospace: "Varnish Mono", monospace;
+  }
+
+  pre,
+  code,
+  kbd,
+  samp {
+    font-family: var(--d-font-family--monospace);
+  }
+}
+
+:root {
+  --vn-page-gap: 0.875rem;
+  --vn-accent: var(--tertiary);
+
+  // Mix from the selected palette rather than deriving dark shades by
+  // lowering HSL lightness (pale indigo otherwise turns into deep blue).
+  --tertiary-very-low: color-mix(in srgb, var(--tertiary) 8%, var(--secondary));
+  --tertiary-low: color-mix(in srgb, var(--tertiary) 16%, var(--secondary));
+  --tertiary-medium: color-mix(in srgb, var(--tertiary) 72%, var(--secondary));
+  --highlight-bg: color-mix(in srgb, var(--tertiary) 14%, var(--secondary));
+  --highlight-low: var(--highlight-bg);
+  --highlight-medium: color-mix(in srgb, var(--tertiary) 28%, var(--secondary));
+  --highlight-low-or-medium: var(--highlight-bg);
+  --vn-page: light-dark(
+    var(--secondary),
+    color-mix(in srgb, var(--secondary), black 18%)
+  );
+  --vn-bg: light-dark(
+    color-mix(in srgb, var(--secondary), var(--primary) 3%),
+    color-mix(in srgb, var(--secondary), black 48%)
+  );
+  --vn-raised: light-dark(
+    var(--secondary),
+    color-mix(in srgb, var(--secondary), white 6%)
+  );
+  --vn-dim: color-mix(in srgb, var(--primary) 67%, var(--secondary));
+  --primary-medium: var(--vn-dim);
+  --vn-line: color-mix(in srgb, var(--primary) 10%, transparent);
+  --vn-hover: color-mix(in srgb, var(--primary) 6%, transparent);
+  --vn-soft: color-mix(in srgb, var(--vn-accent) 10%, transparent);
+  --vn-shadow:
+    0 1px 3px light-dark(#10101d0a, #0004),
+    0 10px 32px -8px light-dark(#16163020, #0009);
+  --vn-ease: cubic-bezier(0.2, 0.8, 0.18, 1);
+  --d-border-radius: 0.65rem;
+  --d-border-radius-large: 1.1rem;
+  --d-button-border-radius: 0.65rem;
+  --d-input-border-radius: 0.65rem;
+}
+
+body {
+  background: var(--vn-bg);
+
+  .btn {
+    font-weight: 510;
+  }
+
+  .btn-primary:not(.btn-danger) {
+    box-shadow:
+      inset 0 1px 0 #ffffff25,
+      0 2px 7px var(--vn-soft);
+  }
+
+  .dialog-content {
+    border-radius: var(--d-border-radius-large);
+  }
+
+  .dialog-content,
+  .d-modal__container,
+  .menu-panel,
+  .fk-d-menu__inner-content {
+    border-color: var(--vn-line);
+    box-shadow: var(--vn-shadow);
+    background-color: var(--vn-raised);
+  }
+}

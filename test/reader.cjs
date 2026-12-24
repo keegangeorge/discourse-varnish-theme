@@ -1,0 +1,250 @@
+// Read-only guest workflow on an installed theme. No fixture IDs or login.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const { color_schemes: schemes } = require("../about.json");
+
+async function check(page, base) {
+  const errors = [];
+  page.setDefaultTimeout(8000);
+  page.on("pageerror", (error) => errors.push(error.message));
+  const visible = (selector) => page.locator(selector).first().waitFor();
+  const accent = async (name) => {
+    await page.waitForFunction(
+      (hex) =>
+        getComputedStyle(document.body)
+          .getPropertyValue("--tertiary")
+          .trim()
+          .toLowerCase() === `#${hex}`,
+      schemes[name].tertiary
+    );
+  };
+  await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
+  await visible(".vn-welcome #welcome-banner-search-input");
+  assert.equal(await page.locator(".vn-browser").count(), 1);
+  const geometry = () =>
+    page.evaluate(() =>
+      [
+        ".header-sidebar-toggle",
+        ".sidebar-wrapper",
+        ".vn-browser, .vn-index",
+        "#main-outlet",
+      ].map((selector) =>
+        Math.round(
+          document.querySelector(selector).getBoundingClientRect().left
+        )
+      )
+    );
+  const positions = await geometry();
+  const assertFeeds = async () => {
+    await visible(".vn-feeds .category-breadcrumb");
+    assert.equal(
+      await page.locator("#main-outlet .category-breadcrumb:visible").count(),
+      0
+    );
+    assert.equal(
+      await page
+        .locator("#reply-control.closed")
+        .evaluate((el) => el.offsetHeight),
+      0
+    );
+    assert.deepEqual(await geometry(), positions);
+  };
+  await assertFeeds();
+  const hot = page.locator('.vn-feeds__links a[href$="/hot"]');
+  if (await hot.count()) {
+    await hot.click();
+    await page.waitForURL(`${base}/hot`);
+    await visible('.vn-feeds__links a.active[href$="/hot"]');
+    await assertFeeds();
+    await page.locator('.vn-feeds__links a[href$="/latest"]').click();
+    await page.waitForURL(`${base}/latest`);
+    await visible('.vn-feeds__links a.active[href$="/latest"]');
+    console.log("Feed navigation and desktop geometry passed");
+  }
+  const rail = page.locator(".sidebar-wrapper .sidebar-container");
+  const toggle = await page
+    .locator(".header-sidebar-toggle button")
+    .boundingBox();
+  const collapsed = await rail.boundingBox();
+  assert(
+    Math.abs(toggle.x + toggle.width / 2 - collapsed.x - collapsed.width / 2) <
+      2
+  );
+  const footer = rail.locator(".sidebar-footer-actions-button");
+  if ((await footer.count()) > 1) {
+    await rail.locator(".varnish-palette-trigger").focus();
+    await page.keyboard.press("Tab");
+    assert.equal(
+      await rail
+        .locator(
+          ".sidebar-footer-actions-button:not(.varnish-palette-trigger):focus-visible"
+        )
+        .count(),
+      1
+    );
+  }
+  await rail.hover();
+  await page.waitForFunction(
+    (width) =>
+      document.querySelector(".sidebar-container").offsetWidth > width + 40,
+    collapsed.width
+  );
+  assert.notEqual(
+    await rail.evaluate((el) => getComputedStyle(el).backgroundColor),
+    "rgba(0, 0, 0, 0)"
+  );
+  await page.locator(".vn-controls button:has(.d-icon-list)").click();
+  await visible(".topic-list-item");
+  await assertFeeds();
+  const pairs = Object.keys(schemes).filter((name) => !name.endsWith(" Dark"));
+  for (const name of pairs) {
+    console.log(name);
+    await page.locator(".varnish-palette-trigger").click();
+    await visible(".varnish-palette__choice");
+    assert.equal(
+      await page.locator(".varnish-palette__choice").count(),
+      pairs.length
+    );
+    await page
+      .locator(".varnish-palette__choice")
+      .filter({ hasText: name })
+      .click();
+    await page.locator(".varnish-palette").waitFor({ state: "detached" });
+    await accent(name + " Dark");
+    await page.emulateMedia({ colorScheme: "light" });
+    await accent(name);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await accent(name + " Dark");
+  }
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await visible(".topic-list-item");
+  await accent(pairs.at(-1) + " Dark");
+  console.log(`${pairs.length} palette pairs and reload passed`);
+
+  await page.locator(".vn-controls button:has(.d-icon-table-columns)").click();
+  await visible(".vn-welcome #welcome-banner-search-input");
+  const browserPane = await page.locator(".vn-browser").elementHandle();
+  assert.equal(await page.locator(".welcome-banner").count(), 1);
+  assert.equal(
+    await page.locator(".vn-row[aria-current], .topic-post").count(),
+    0
+  );
+  await page.locator(".vn-row .title").first().click();
+  await visible(".vn-row[aria-current]");
+  assert.equal(await page.locator(".vn-dock").count(), 0);
+  const filter = page.locator(".vn-search input");
+  await filter.fill("varnish-no-match-9730201");
+  await visible(".vn-browser__rows p");
+  assert.equal(await page.locator(".vn-row").count(), 0);
+  await filter.clear();
+  const previousTopic = page.url();
+  await page.locator(".vn-row:not([aria-current]) .title").first().click();
+  await page.waitForURL((url) => url.href !== previousTopic);
+  await visible(".vn-row[aria-current]");
+  assert(await browserPane.evaluate((el) => el.isConnected));
+  await page.locator(".vn-details-trigger").click();
+  await visible(".vn-details");
+  await page.keyboard.press("Escape");
+  await page.locator(".vn-controls button:has(.d-icon-expand)").click();
+  await visible("body.vn-focus");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await visible("body.vn-focus");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator(".vn-controls button:has(.d-icon-table-columns)").click();
+  await visible(".vn-browser");
+  assert.equal(
+    await page
+      .locator(".vn-browser")
+      .evaluate((el) => getComputedStyle(el).animationName),
+    "none"
+  );
+  await page.setViewportSize({ width: 820, height: 900 });
+  await page.locator(".vn-browser").waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator(".vn-controls a").click();
+  await page.waitForURL(`${base}/latest`);
+  await visible(".topic-list-item");
+  assert.equal(
+    new URL(page.url()).pathname,
+    new URL(`${base}/latest`).pathname
+  );
+  // Community pages have their own navigation, not a copy of the feed.
+  await page.goto(`${base}/about`, { waitUntil: "domcontentloaded" });
+  await visible('.vn-context a[aria-current="page"][href$="/about"]');
+  assert.equal(await page.locator(".vn-index, .vn-browser").count(), 0);
+  const toggleContext = page.locator(".vn-context__toggle");
+  const openWidth = (await page.locator("#main-outlet").boundingBox()).width;
+  await toggleContext.click();
+  await visible("body.vn-context-closed");
+  assert((await page.locator("#main-outlet").boundingBox()).width > openWidth);
+  await toggleContext.click();
+  await visible(".vn-context__scroll");
+  await page.setViewportSize({ width: 820, height: 900 });
+  await page.locator(".vn-context").waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await visible(".vn-context__scroll");
+  assert.equal(
+    await page.locator(".vn-context a[href*='/preferences']").count(),
+    0
+  );
+  console.log("Community navigation, collapse and responsive return passed");
+  await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
+  await visible(".vn-index");
+  await visible(".topic-list-item");
+  // Follow a public category from the sidebar, if the site has one.
+  const categoryLink = page
+    .locator('.sidebar-container a[href*="/c/"]')
+    .first();
+  if (await categoryLink.count()) {
+    await page
+      .locator(".vn-controls button:has(.d-icon-table-columns)")
+      .click();
+    await visible(".vn-welcome");
+    await rail.hover();
+    await categoryLink.click();
+    await page.locator(".vn-welcome").hover();
+    await visible(".vn-welcome__category");
+    assert.equal(
+      await page.locator(".topic-post, .vn-row[aria-current]").count(),
+      0
+    );
+    const title = page.locator(".vn-row .title").first();
+    if (await title.count()) {
+      const origin = new URL(page.url()).pathname;
+      await title.click();
+      await visible(".vn-row[aria-current]");
+      assert.equal(
+        new URL(await page.locator(".vn-controls a").getAttribute("href"), base)
+          .pathname,
+        origin
+      );
+    }
+    console.log("Category landing and origin passed");
+  }
+  assert.deepEqual(errors, []);
+  console.log(
+    "Split, filter, topic change, focus, reduced motion, resize and return passed"
+  );
+}
+
+async function run() {
+  assert(process.env.VARNISH_URL, "Set VARNISH_URL to the forum root");
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+  });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      colorScheme: "dark",
+      serviceWorkers: "block",
+      ignoreHTTPSErrors: process.env.VARNISH_LOCAL_TLS === "1",
+    });
+    await check(page, process.env.VARNISH_URL.replace(/\/$/, ""));
+  } finally {
+    await browser.close();
+  }
+}
+run().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
