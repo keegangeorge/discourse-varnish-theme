@@ -2,6 +2,10 @@
 
 A standalone Discourse theme with a split topic reader, a distraction-free focus mode and seven light/dark accent pairs. No server plugin, external font service or demo data required.
 
+![Varnish in action: switching topics, opening focus mode, changing colors, replying inline and reading on mobile](https://raw.githubusercontent.com/keegangeorge/discourse-varnish-theme/media/varnish-preview.webp)
+
+[Download the 45-second tour](https://raw.githubusercontent.com/keegangeorge/discourse-varnish-theme/media/varnish-tour.mp4) (MP4, 1080p, 60 fps, 12.5 MB)
+
 ## Install
 
 1. In **Admin → Appearance → Themes & components**, install a theme from a Git repository. Paste `https://github.com/keegangeorge/discourse-varnish-theme` and preview the theme before enabling it. If you built the ZIP locally, you can upload it instead.
