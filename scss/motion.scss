@@ -70,6 +70,17 @@
     transition: opacity 140ms ease;
   }
 
+  // Don't let the pointer toggle an invisible heading on the first frame
+  // of hover expansion. Closing must stop hit testing immediately.
+  :is(.vn-split, .vn-directory) .sidebar-wrapper:hover,
+  .vn-panel .vn-rail-slot:hover {
+    .sidebar-section-header-wrapper {
+      transition:
+        opacity 140ms ease,
+        pointer-events 0s 140ms allow-discrete;
+    }
+  }
+
   :is(.vn-split, .vn-focus) #topic-title {
     animation: vn-rise 260ms var(--vn-ease);
   }

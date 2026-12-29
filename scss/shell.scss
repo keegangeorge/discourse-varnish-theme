@@ -113,15 +113,8 @@
         .sidebar__panel-switch-button:is(:hover, :focus-visible)
       )
     ) {
-      .vn-rail-slot
-        :is(
-          .sidebar-section-header-wrapper,
-          .sidebar-section-link-content-text,
-          .sidebar-section-link-suffix,
-          .sidebar-section-link-content-badge,
-          .sidebar-section-link-button
-        ) {
-        opacity: 0;
+      .vn-rail-slot {
+        @include vn-collapsed-rail;
       }
 
       .sidebar-theme-toggle__wrapper .select-kit-header-wrapper {
