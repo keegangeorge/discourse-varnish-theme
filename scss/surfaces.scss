@@ -55,3 +55,44 @@ section.user-main {
     var(--d-content-background)
   );
 }
+
+// Inline notices share the feed's shape and tint. Keep core's text, links,
+// actions and close button, including the space reserved for the latter.
+.alert {
+  box-sizing: border-box;
+  border-radius: 0.8rem;
+
+  &.alert-success {
+    --vn-notice-color: var(--success);
+  }
+
+  &.alert-warning {
+    --vn-notice-color: var(--gold);
+  }
+
+  &.alert-error {
+    --vn-notice-color: var(--danger);
+  }
+
+  &:is(.alert-info, .alert-success, .alert-warning, .alert-error):not(
+      :has(.close)
+    ) {
+    padding: 0.75em 1em;
+  }
+}
+
+.alert:is(.alert-info, .alert-success, .alert-warning, .alert-error),
+.vn-feed-notice {
+  background-color: color-mix(
+    in srgb,
+    var(--vn-notice-color, var(--vn-accent)) 7%,
+    var(--vn-raised)
+  );
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--vn-notice-color, var(--vn-accent)) 18%,
+      transparent
+    );
+  line-height: 1.5;
+}

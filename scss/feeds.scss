@@ -268,10 +268,8 @@ body.vn-home:has(.vn-feed-methods) .personalized-feed-controls {
   margin: 0.125rem 0.375rem 0.4rem;
   padding: 0.625rem 0.75rem;
   border-radius: 0.75rem;
-  color: var(--vn-dim);
-  background: var(--vn-soft);
+  color: var(--primary);
   font-size: 0.825rem;
-  line-height: 1.45;
 
   .vn-browser & button {
     color: var(--vn-accent);
