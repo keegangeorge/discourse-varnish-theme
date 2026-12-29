@@ -14,6 +14,7 @@ import TopicStatus from "discourse/components/topic-status";
 import bodyClass from "discourse/helpers/body-class";
 import hideApplicationSidebar from "discourse/helpers/hide-application-sidebar";
 import { NotificationLevels } from "discourse/lib/notification-levels";
+import { connectorsFor } from "discourse/lib/plugin-connectors";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
@@ -21,6 +22,7 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import FeedNavigation from "./feed-navigation.gjs";
 import PaneResizer from "./pane-resizer.gjs";
+import { FeedMethods, FeedNotices } from "./personalized-feed.gjs";
 import Controls from "./reading-controls.gjs";
 
 // Let the reader move to the next topic before closing the gap. Cancelling
@@ -67,11 +69,41 @@ const retireRead = modifier((list, [retired, rows]) => {
   };
 });
 
+// The plugin menu observes its own row on /personalized. Once a topic opens,
+// the menu unmounts but recommendations in the split list are still visible.
+const observeRecommendation = modifier((element, [tracker, topic]) => {
+  if (tracker && topic.personalized_snapshot) {
+    return tracker.observe(element, topic);
+  }
+});
+
 export default class TopicBrowser extends Component {
   @service currentUser;
   @service composer;
   @service site;
   @service topicTrackingState;
+
+  get feed() {
+    const { reader } = this.args;
+    if (reader.browserList?.filter === "personalized") {
+      return getOwner(this).lookup("controller:personalized");
+    }
+  }
+
+  get emptyFeed() {
+    return this.feed && !this.feed.hasTopics;
+  }
+
+  // Reuse just the plugin's menu and exposure observer, not every connector
+  // built for the full table. The plugin owns feedback on its own route.
+  @cached
+  get feedReasons() {
+    if (this.feed && this.args.reader.showHome) {
+      return connectorsFor("topic-list-before-link").find(
+        (connector) => connector.connectorName === "personalized-feed-reasons"
+      )?.componentClass;
+    }
+  }
 
   @cached
   get gists() {
@@ -87,8 +119,7 @@ export default class TopicBrowser extends Component {
 
     // On topic routes gists.showToggle checks related/suggested topics, not
     // the retained discovery list. Keep the picker stable during local search.
-    const topics =
-      reader.list?.topics ?? reader.discovery.currentTopicList?.topics;
+    const topics = reader.browserList?.topics;
     if (!topics?.some((topic) => topic.ai_topic_gist)) {
       return;
     }
@@ -173,6 +204,16 @@ export default class TopicBrowser extends Component {
   }
 
   @action
+  trackFeedClick(topic, event) {
+    const tracker = this.feed?.personalizedFeedTracker;
+    if (!tracker || (event.type === "auxclick" && event.button !== 1)) {
+      return;
+    }
+    tracker.record(topic.id, topic.personalized_snapshot, "opened");
+    tracker.flush();
+  }
+
+  @action
   setLayout(layout) {
     this.gists.setPreference(layout);
   }
@@ -232,6 +273,9 @@ export default class TopicBrowser extends Component {
               {{/if}}
             </div>
             <FeedNavigation @reader={{@reader}} />
+            {{#if this.feed}}
+              <FeedMethods @feed={{this.feed}} />
+            {{/if}}
             {{#if this.gists}}
               <div class="vn-segments vn-gist-layout">
                 <button
@@ -254,23 +298,35 @@ export default class TopicBrowser extends Component {
                     }}</span></button>
               </div>
             {{/if}}
-            <label class="vn-search">
-              {{dIcon "magnifying-glass"}}
-              <input
-                aria-label={{i18n (themePrefix "varnish.filter")}}
-                placeholder={{i18n (themePrefix "varnish.filter")}}
-                type="search"
-                value={{@reader.query}}
-                {{on "input" this.filter}}
-              />
-            </label>
+            {{#unless this.emptyFeed}}
+              <label class="vn-search">
+                {{dIcon "magnifying-glass"}}
+                <input
+                  aria-label={{i18n (themePrefix "varnish.filter")}}
+                  placeholder={{i18n (themePrefix "varnish.filter")}}
+                  type="search"
+                  value={{@reader.query}}
+                  {{on "input" this.filter}}
+                />
+              </label>
+            {{/unless}}
             <div
               aria-busy={{@reader.loading}}
               class="vn-browser__rows"
               {{retireRead this.newFeed.retired this.rows}}
             >
+              {{#if (and this.feed @reader.showHome this.feed.hasTopics)}}
+                <FeedNotices @feed={{this.feed}} />
+              {{/if}}
               {{#each this.rows key="item.id" as |row|}}
-                <div aria-current={{if row.current "page"}} class="vn-row">
+                <div
+                  aria-current={{if row.current "page"}}
+                  class="vn-row {{if this.feedReasons 'topic-list-item'}}"
+                  {{observeRecommendation
+                    (unless this.feedReasons this.feed.personalizedFeedTracker)
+                    row.item
+                  }}
+                >
                   <div class="vn-row__meta">
                     {{#if row.author}}
                       <span class="vn-row__author">
@@ -300,8 +356,23 @@ export default class TopicBrowser extends Component {
                       {{row.item.replyCount}}<span class="sr-only">
                         {{i18n (themePrefix "varnish.replies")}}</span></span>
                     <span>{{dFormatDate row.item.bumpedAt format="tiny"}}</span>
+                    {{#if this.feedReasons}}
+                      <this.feedReasons @outletArgs={{hash topic=row.item}} />
+                    {{/if}}
                   </div>
-                  <TopicLink @topic={{row.item}} />
+                  <TopicLink
+                    @topic={{row.item}}
+                    {{on
+                      "click"
+                      (fn this.trackFeedClick row.item)
+                      capture=true
+                    }}
+                    {{on
+                      "auxclick"
+                      (fn this.trackFeedClick row.item)
+                      capture=true
+                    }}
+                  />
                   {{#if this.expanded}}
                     {{#if row.item.ai_topic_gist}}
                       <div class="vn-row__gist">{{row.item.ai_topic_gist}}</div>
@@ -313,9 +384,8 @@ export default class TopicBrowser extends Component {
                   {{/if}}
                 </div>
               {{else}}
-                {{#unless @reader.loading}}{{#unless @reader.failed}}<p>{{i18n
-                        (themePrefix "varnish.empty")
-                      }}</p>{{/unless}}{{/unless}}
+                {{#unless (or @reader.loading @reader.failed this.emptyFeed)}}<p
+                  >{{i18n (themePrefix "varnish.empty")}}</p>{{/unless}}
               {{/each}}
               {{#if @reader.loading}}
                 <p role="status">{{i18n (themePrefix "varnish.loading")}}</p>

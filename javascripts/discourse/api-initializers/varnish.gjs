@@ -178,7 +178,7 @@ export default apiInitializer((api) => {
             {{else if (not @outletArgs.category)}}
               <h1>{{siteSettings.title}}</h1>
             {{/if}}
-            {{#if reader.discovery.currentTopicList.topics.length}}
+            {{#if reader.currentTopicList.topics.length}}
               {{#if (and (not @outletArgs.category) reader.suggestions.length)}}
                 <div class="vn-suggestions">
                   {{#each reader.suggestions key="id" as |category|}}
