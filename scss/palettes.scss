@@ -1,4 +1,10 @@
+// The palette is inline in the rail, which clips wider floating panels.
+.fk-d-menu.varnish-palette-content {
+  width: min(12.5rem, 100%);
+}
+
 .varnish-palette {
+  flex: 1;
   max-height: 65dvh;
   overflow-y: auto;
 
@@ -7,7 +13,11 @@
     justify-content: flex-start;
     color: var(--primary);
 
-    &:hover,
+    &:hover {
+      color: var(--primary);
+      background: var(--d-hover);
+    }
+
     &[aria-pressed="true"] {
       color: var(--primary);
       background: var(--d-selected);

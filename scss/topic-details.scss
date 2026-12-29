@@ -548,34 +548,3 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
     }
   }
 }
-
-.fk-d-menu:is(.topic-edit-tags-content, .topic-edit-category-content),
-.edit-topic-title .select-kit .select-kit-body {
-  background: var(--vn-raised);
-  border: 1px solid var(--vn-line);
-  border-radius: 0.875rem;
-  box-shadow: var(--vn-shadow);
-  color: var(--primary);
-
-  :is(.d-select__option, .select-kit-row) {
-    border-radius: 0.625rem;
-    font-size: 0.9375rem;
-
-    &:is(.--active, .is-highlighted) {
-      background: var(--vn-soft);
-      color: var(--primary);
-    }
-  }
-
-  .d-select__option-description {
-    color: var(--vn-dim);
-    font-size: 0.8125rem;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
-
-  .discourse-tag-count {
-    font-size: 0.8125rem;
-    color: var(--vn-dim);
-  }
-}
