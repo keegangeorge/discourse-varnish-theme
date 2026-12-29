@@ -7,7 +7,8 @@ import BreadCrumbs from "discourse/components/bread-crumbs";
 import NavigationItem from "discourse/components/navigation-item";
 import NewListHeaderControls from "discourse/components/topic-list/new-list-header-controls";
 import { filterTypeForMode } from "discourse/lib/filter-mode";
-import NavItem from "discourse/models/nav-item";
+import getURL from "discourse/lib/get-url";
+import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
 
 export default class FeedNavigation extends Component {
@@ -17,23 +18,28 @@ export default class FeedNavigation extends Component {
   @service siteSettings;
   @service topicTrackingState;
 
+  get onFeed() {
+    return (
+      this.discovery.onDiscoveryRoute ||
+      this.args.reader.onRoute("personalized")
+    );
+  }
+
   get category() {
-    return this.discovery.onDiscoveryRoute
+    return this.onFeed
       ? this.discovery.category
       : this.args.reader.sourceCategory;
   }
 
   get tag() {
-    return this.discovery.onDiscoveryRoute
-      ? this.discovery.tag
-      : this.args.reader.sourceTag;
+    return this.onFeed ? this.discovery.tag : this.args.reader.sourceTag;
   }
 
   get mode() {
-    if (this.discovery.onDiscoveryRoute) {
+    if (this.onFeed) {
       return (
         this.router.currentRoute.attributes?.filterType ||
-        this.discovery.currentTopicList?.filter ||
+        this.args.reader.currentTopicList?.filter ||
         "categories"
       );
     }
@@ -41,7 +47,7 @@ export default class FeedNavigation extends Component {
   }
 
   get noSubcategories() {
-    return this.discovery.onDiscoveryRoute
+    return this.onFeed
       ? this.router.currentRoute.attributes?.noSubcategories
       : this.args.reader.sourceNoSubcategories;
   }
@@ -67,13 +73,26 @@ export default class FeedNavigation extends Component {
       tag: this.tag,
       noSubcategories: this.noSubcategories,
       filterType,
-      currentRouteQueryParams: this.discovery.onDiscoveryRoute
+      currentRouteQueryParams: this.onFeed
         ? this.router.currentRoute.queryParams
         : {},
     };
-    return Array.from(filters)
+    const items = Array.from(filters)
       .map((name) => NavItem.fromText(name, options))
       .filter(Boolean);
+
+    // For you is a plugin link, not a top_menu filter. Reuse its localized
+    // registration and category/tag rules without initializing unrelated links.
+    const feed = NavItem.extraNavItemDescriptors?.find(
+      (item) => item.name === "personalized"
+    );
+    if (
+      feed?.href &&
+      (!feed.customFilter || feed.customFilter(options.category, options))
+    ) {
+      items.push(ExtraNavItem.create({ ...feed, href: getURL(feed.href) }));
+    }
+    return items;
   }
 
   get subsetCounts() {

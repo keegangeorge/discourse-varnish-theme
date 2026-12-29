@@ -1,4 +1,4 @@
-// Read-only guest workflow on an installed theme. No fixture IDs or login.
+// Guest workflow on an installed theme, with an optional member feed check.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const { color_schemes: schemes } = require("../about.json");
@@ -61,6 +61,7 @@ async function check(page, base) {
     }
   };
   await assertFeeds();
+  assert.equal(await page.locator(".vn-feeds .personalized").count(), 0);
   const hot = page.locator('.vn-feeds__links a[href$="/hot"]');
   if (await hot.count()) {
     await hot.click();
@@ -276,19 +277,100 @@ async function check(page, base) {
   );
 }
 
+// Optional: a test member with For you enabled and a non-empty feed. Opening
+// a topic marks it read, but this never submits feedback or changes methods.
+async function checkPersonalized(page, base) {
+  page.setDefaultTimeout(8000);
+  const feed = page.locator('.vn-feeds__links a[href$="/personalized"]');
+  const native = page.locator("#navigation-bar .nav-item_personalized:visible");
+  await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
+  await feed.waitFor();
+  assert.equal(await native.count(), 0);
+  await feed.click();
+  await page.locator(".vn-browser .personalized.active").waitFor();
+  assert.equal(await native.count(), 0);
+  const list = page.locator(".personalized-feed-list a.title");
+  const rows = page.locator(".vn-row a.title");
+  await rows.first().waitFor();
+  assert.equal(await list.count(), 0);
+  const picker = page.locator(".personalized-feed-method");
+  if (await picker.count()) {
+    assert.equal(await picker.isVisible(), false);
+    await page.locator('.vn-feed-methods [aria-pressed="true"]').waitFor();
+  }
+  // Switching layouts on the same route reveals a previously hidden picker.
+  await page
+    .locator(".vn-browser__heading .vn-controls button:first-child")
+    .click();
+  await list.first().waitFor();
+  if (await picker.count()) {
+    const selected = picker.locator("label:has(input:checked)");
+    assert.notEqual(
+      await selected.evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgba(0, 0, 0, 0)"
+    );
+  }
+  await page.locator('.vn-controls button[aria-pressed="false"]').click();
+  const options = page.locator(".vn-row .personalized-feed-options").first();
+  await options.click();
+  await page.locator(".personalized-feed-menu").waitFor();
+  await page.keyboard.press("Escape");
+  const ids = (links) =>
+    links.evaluateAll((nodes) => nodes.map((node) => node.dataset.topicId));
+  const ranked = await ids(rows);
+  assert.ok(ranked.every(Boolean));
+  // The native menu only mounts on the feed. Retained rows must still
+  // record an open when moving directly from one recommendation to another.
+  for (const id of ranked.slice(0, 2)) {
+    const opened = page.waitForRequest(
+      (request) =>
+        request.url().endsWith("/personalized-feed/events") &&
+        request
+          .postDataJSON()
+          ?.events?.some(
+            (event) => event.kind === "opened" && String(event.topic_id) === id
+          )
+    );
+    await page.locator(`.vn-row a.title[data-topic-id="${id}"]`).click();
+    await opened;
+    await page
+      .locator(`.vn-row[aria-current] a.title[data-topic-id="${id}"]`)
+      .waitFor();
+  }
+  assert.equal(await feed.getAttribute("aria-current"), "page");
+  assert.deepEqual((await ids(rows)).slice(0, ranked.length), ranked);
+  await page.locator('.vn-controls a[href$="/personalized"]').click();
+  await list.first().waitFor();
+  if (await picker.count()) {
+    assert.ok((await picker.boundingBox()).height >= 32);
+  }
+  await page.locator('.vn-controls button[aria-pressed="false"]').click();
+  await rows.first().waitFor();
+  assert.equal(await list.count(), 0);
+  console.log("Personalized feed navigation, ranking and return passed");
+}
+
 async function run() {
   assert(process.env.VARNISH_URL, "Set VARNISH_URL to the forum root");
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
   });
   try {
-    const page = await browser.newPage({
+    const options = {
       viewport: { width: 1440, height: 900 },
       colorScheme: "dark",
       serviceWorkers: "block",
       ignoreHTTPSErrors: process.env.VARNISH_LOCAL_TLS === "1",
-    });
-    await check(page, process.env.VARNISH_URL.replace(/\/$/, ""));
+    };
+    const base = process.env.VARNISH_URL.replace(/\/$/, "");
+    await check(await browser.newPage(options), base);
+    if (process.env.VARNISH_FEED_STATE) {
+      const member = await browser.newPage({
+        ...options,
+        storageState: process.env.VARNISH_FEED_STATE,
+      });
+      await checkPersonalized(member, base);
+    }
   } finally {
     await browser.close();
   }

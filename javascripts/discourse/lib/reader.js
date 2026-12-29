@@ -52,7 +52,7 @@ export default class Reader {
         schedule("afterRender", this, this.revealTopic);
       }
       this.#lastTopicId = id;
-      const source = this.discovery.currentTopicList;
+      const source = this.currentTopicList;
       if (source && this.list !== source) {
         this.#generation++;
         this.list = source;
@@ -81,12 +81,21 @@ export default class Reader {
     return this.desktop && this.user && !this.sidebar.showMainPanel;
   }
 
+  // For you is a standalone route. Its model is the ranked TopicList itself,
+  // not a discovery model.
+  get currentTopicList() {
+    return (
+      this.onRoute("personalized")?.attributes ??
+      this.discovery.currentTopicList
+    );
+  }
+
   // Browse filters forum lists, not arbitrary plugin or utility pages.
   get showDirectory() {
     return Boolean(
       this.topic ||
       this.router.currentRoute?.find((route) =>
-        ["discovery", "tag", "tags"].includes(route.name)
+        ["discovery", "tag", "tags", "personalized"].includes(route.name)
       )
     );
   }
@@ -124,7 +133,7 @@ export default class Reader {
   }
 
   get landing() {
-    const list = this.discovery.currentTopicList;
+    const list = this.currentTopicList;
     if (
       !this.wide.matches ||
       this.site.mobileView ||
@@ -134,6 +143,9 @@ export default class Reader {
       this.discovery.tag
     ) {
       return false;
+    }
+    if (this.onRoute("personalized")) {
+      return this.user?.can_use_personalized_feed;
     }
     // Leave custom sorting and plugin-specific filters on the native table.
     const filter = this.router.currentRoute.attributes?.filterType;
@@ -179,15 +191,16 @@ export default class Reader {
     return this.mode === "split" && this.landing;
   }
 
+  // Prefer the live model during a feed refresh. On a discussion, keep the
+  // exact list the reader opened it from.
+  get browserList() {
+    return this.currentTopicList ?? this.list;
+  }
+
   @cached
   get visibleTopics() {
     const term = this.query.trim().toLocaleLowerCase();
-    const topics =
-      this.list?.topics ??
-      (this.loading || this.failed
-        ? []
-        : this.discovery.currentTopicList?.topics) ??
-      [];
+    const topics = this.browserList?.topics ?? [];
     return topics.filter(
       (item) =>
         !term ||
@@ -331,11 +344,20 @@ export default class Reader {
     if (this.loading) {
       return;
     }
+    const reloadFeed = this.failed && this.list?.filter === "personalized";
     const generation = ++this.#generation;
     this.loading = true;
     this.failed = false;
     try {
-      if (this.list) {
+      // A personalized page URL is tied to a short-lived ranking snapshot.
+      // Retry from the route so preferences and topics refresh together.
+      if (reloadFeed) {
+        if (this.onRoute("personalized")) {
+          await this.router.refresh();
+        } else {
+          await this.router.transitionTo("personalized");
+        }
+      } else if (this.list) {
         await this.list.loadMore();
       } else {
         const list = await this.store.findFiltered("topicList", {

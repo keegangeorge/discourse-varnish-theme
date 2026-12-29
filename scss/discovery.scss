@@ -201,6 +201,21 @@
       gap: 0.48rem 0.65rem;
       margin-inline-start: 3.125rem;
 
+      // The feed menu is a sibling of the title in single-cell rows. Keep
+      // its full touch target below the avatar, not in the title's flex line.
+      &:has(> .personalized-feed-reasons) {
+        position: relative;
+        min-height: 5.125rem;
+        align-content: start;
+
+        > .personalized-feed-reasons {
+          position: absolute;
+          inset-block-start: 2.375rem;
+          inset-inline-start: -3.125rem;
+          margin: 0;
+        }
+      }
+
       > .topic-item-stats {
         order: -1;
         flex: 0 0 100%;
