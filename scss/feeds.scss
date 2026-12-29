@@ -294,3 +294,38 @@ body.vn-home:has(.vn-feed-methods) .personalized-feed-controls {
     padding: 0;
   }
 }
+
+// Keep the action with its list, including while a discussion is open.
+body.vn-home:has(.vn-browser .vn-feeds .new.active)
+  .navigation-controls
+  .dismiss-container-top {
+  display: none;
+}
+
+.vn-browser:has(.vn-dismiss) .vn-browser__rows {
+  flex: 1;
+  padding-block-end: 0.5rem;
+}
+
+.vn-dismiss {
+  padding: 0.75rem 0 1rem;
+  border-top: 1px solid var(--vn-line);
+
+  .d-combo-button {
+    width: 100%;
+    border: 1px solid var(--vn-line);
+    border-radius: 0.7rem;
+    background: var(--vn-raised);
+    font-size: 0.875rem;
+  }
+
+  .d-combo-button-button {
+    flex: 1;
+    color: var(--primary);
+  }
+
+  .d-combo-button-menu {
+    border-inline-start: 1px solid var(--vn-line);
+    padding-inline: 0.75rem;
+  }
+}

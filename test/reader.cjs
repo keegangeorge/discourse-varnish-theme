@@ -396,6 +396,42 @@ async function checkPersonalized(page, base) {
   console.log("Personalized feed navigation, ranking and return passed");
 }
 
+// Optional: use a test member with at least two new replies. Intercept the
+// bulk action so the test never dismisses the member's actual feed.
+async function checkNew(page, base) {
+  page.setDefaultTimeout(8000);
+  const requests = [];
+  await page.route("**/topics/reset-new*", async (route) => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({ json: { topic_ids: [] } });
+  });
+  await page.goto(`${base}/new?subset=replies`, {
+    waitUntil: "domcontentloaded",
+  });
+  const dismiss = page.locator(".vn-dismiss .d-combo-button-button");
+  await dismiss.waitFor();
+  assert.equal(await page.locator(".dismiss-container-top:visible").count(), 0);
+  const search = page.locator(".vn-search input");
+  await search.fill("filter");
+  await dismiss.waitFor({ state: "hidden" });
+  assert.equal(await page.locator(".dismiss-container-top:visible").count(), 0);
+  await search.fill("");
+  await page.locator(".vn-row a.title").first().click();
+  await page.locator(".vn-row[aria-current]").waitFor();
+  await page.locator(".vn-dismiss .d-combo-button-menu").click();
+  const action = page.locator(".dismiss-new-stop-tracking");
+  await action.waitFor();
+  await Promise.all([
+    page.waitForResponse("**/topics/reset-new*"),
+    action.click(),
+  ]);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].dismiss_posts, "true");
+  assert.equal(requests[0].untrack, "true");
+  assert.equal(requests[0].dismiss_topics, undefined);
+  console.log("New sidebar dismissal and retained reply scope passed");
+}
+
 async function run() {
   assert(process.env.VARNISH_URL, "Set VARNISH_URL to the forum root");
   const browser = await chromium.launch({
@@ -410,6 +446,13 @@ async function run() {
     };
     const base = process.env.VARNISH_URL.replace(/\/$/, "");
     await check(await browser.newPage(options), base);
+    if (process.env.VARNISH_NEW_STATE) {
+      const member = await browser.newPage({
+        ...options,
+        storageState: process.env.VARNISH_NEW_STATE,
+      });
+      await checkNew(member, base);
+    }
     if (process.env.VARNISH_FEED_STATE) {
       const member = await browser.newPage({
         ...options,
