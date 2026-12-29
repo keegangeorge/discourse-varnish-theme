@@ -1,0 +1,233 @@
+// Drafts are the only user stream with bulk selection. Leave ordinary activity,
+// search results and the topic list's separate bulk controls alone.
+.user-main .post-list-bulk-controls {
+  padding: 0.5rem;
+  border: 1px solid var(--vn-line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--primary) 3%, var(--vn-page));
+  margin-block-end: 0.75rem;
+
+  &__selection {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__count {
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 580;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__actions {
+    gap: 0.25rem;
+
+    .btn {
+      font-size: 0.875rem;
+      color: var(--primary-high);
+      border-radius: 0.6875rem;
+      padding-inline: 0.75rem;
+      min-height: 2.375rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      &:is(:hover, :focus-visible) {
+        background: var(--vn-hover);
+        color: var(--primary);
+      }
+    }
+
+    .btn.bulk-actions-dropdown {
+      flex-direction: row-reverse;
+      gap: 0.5rem;
+      color: var(--vn-accent);
+      background: var(--vn-soft);
+      font-weight: 580;
+
+      .d-icon {
+        color: inherit;
+        margin: 0;
+        font-size: 0.8125rem;
+      }
+
+      &:is(:hover, :focus-visible, [aria-expanded="true"]) {
+        background: var(--tertiary-low);
+      }
+    }
+  }
+
+  @media (width < 40rem) {
+    &__selection {
+      align-items: stretch;
+    }
+
+    &__count {
+      padding-block-start: 0.25rem;
+    }
+
+    &__actions .btn {
+      padding-inline: 0.375rem;
+      flex: auto;
+      min-height: 2.625rem;
+    }
+  }
+}
+
+.user-stream.post-list--bulk-select {
+  --vn-draft-check: 1.125rem;
+  --vn-draft-icon: 2.375rem;
+  --vn-draft-gap: 0.75rem;
+
+  .post-list-item {
+    padding: 1rem;
+    border: 1px solid transparent;
+    border-radius: 1rem;
+    margin-block-end: 0.375rem;
+
+    &--selected {
+      border-color: color-mix(in srgb, var(--vn-accent) 24%, transparent);
+      background: color-mix(in srgb, var(--vn-accent) 5%, var(--vn-page));
+    }
+  }
+
+  .post-list-item__bulk-select {
+    margin: 0;
+    margin-inline-end: var(--vn-draft-gap);
+    display: flex;
+    align-items: center;
+    min-height: 2.375rem;
+  }
+
+  .bulk-select-checkbox {
+    width: var(--vn-draft-check);
+    height: var(--vn-draft-check);
+    accent-color: var(--vn-accent);
+    cursor: pointer;
+  }
+
+  .draft-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--vn-draft-icon);
+    height: var(--vn-draft-icon);
+    margin: 0;
+    margin-inline-end: var(--vn-draft-gap);
+    border-radius: 0.8125rem;
+    background: var(--vn-hover);
+    font-size: 1rem;
+    color: var(--vn-dim);
+  }
+
+  .post-list-item--selected .draft-icon {
+    color: var(--vn-accent);
+    background: var(--vn-soft);
+  }
+
+  .stream-topic-title :is(a, .draft-title) {
+    color: var(--primary);
+    font-weight: 590;
+    letter-spacing: -0.012em;
+
+    &:hover {
+      color: var(--vn-accent);
+    }
+  }
+
+  .post-list-item__metadata {
+    margin-block-start: 0.1875rem;
+  }
+
+  .excerpt {
+    margin: 0.625rem 0 0;
+    margin-inline-start: calc(
+      var(--vn-draft-check) + var(--vn-draft-icon) + 2 * var(--vn-draft-gap)
+    );
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--primary-high);
+  }
+
+  .user-stream-item-draft-actions {
+    margin: 0;
+    gap: 0.375rem;
+
+    .btn {
+      width: 2.375rem;
+      height: 2.375rem;
+      border-radius: 0.6875rem;
+      background: var(--vn-hover);
+      color: var(--primary-high);
+      border: 0;
+
+      .d-icon {
+        color: inherit;
+      }
+
+      &:is(:hover, :focus-visible) {
+        color: var(--vn-accent);
+        background: var(--vn-soft);
+      }
+
+      &.remove-draft {
+        color: var(--vn-menu-danger);
+        background: color-mix(in srgb, currentcolor 7%, transparent);
+
+        &:is(:hover, :focus-visible) {
+          background: color-mix(in srgb, currentcolor 15%, transparent);
+        }
+      }
+    }
+  }
+
+  @media (width < 40rem) {
+    .post-list-item {
+      padding: 0.75rem;
+    }
+
+    // Stack the type glyph below the checkbox to leave room for the title.
+    .post-list-item__header {
+      display: grid;
+      grid-template-columns: var(--vn-draft-check) minmax(0, 1fr) auto;
+      column-gap: 0.5rem;
+    }
+
+    .post-list-item__details,
+    .user-stream-item-draft-actions {
+      grid-row: 1 / 3;
+      margin-inline: 0;
+    }
+
+    .post-list-item__details {
+      grid-column: 2;
+    }
+
+    .user-stream-item-draft-actions {
+      grid-column: 3;
+    }
+
+    .draft-icon {
+      width: var(--vn-draft-check);
+      height: 1.5rem;
+      font-size: 0.875rem;
+      margin: 0;
+    }
+
+    .post-list-item .draft-icon {
+      background: transparent;
+    }
+
+    .post-list-item__bulk-select {
+      margin-inline-end: 0;
+      min-height: 1.5rem;
+    }
+
+    .excerpt {
+      margin-inline-start: 0;
+    }
+
+    .user-stream-item-draft-actions {
+      gap: 0.25rem;
+    }
+  }
+}
