@@ -254,6 +254,7 @@ export default class TopicBrowser extends Component {
           <nav
             aria-label={{i18n (themePrefix "varnish.topics")}}
             class="vn-browser"
+            data-new-feed={{if this.newFeed "true"}}
             {{didInsert this.start}}
           >
             <div class="vn-browser__heading">

@@ -293,8 +293,9 @@ body.vn-home:has(.vn-feed-methods) .personalized-feed-controls {
   }
 }
 
-// Keep the action with its list, including while a discussion is open.
-body.vn-home:has(.vn-browser .vn-feeds .new.active)
+// A direct visit to /new may have no New tab. Keep the native action
+// hidden even while a local search hides the sidebar action.
+body.vn-home:has(.vn-browser[data-new-feed])
   .navigation-controls
   .dismiss-container-top {
   display: none;

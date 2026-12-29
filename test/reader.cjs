@@ -411,6 +411,30 @@ async function checkNew(page, base) {
   const dismiss = page.locator(".vn-dismiss .d-combo-button-button");
   await dismiss.waitFor();
   assert.equal(await page.locator(".dismiss-container-top:visible").count(), 0);
+
+  // Simulate a site without New in top_menu in this browser only. Rebuild
+  // the navigation on the next route so its cached items see the change.
+  await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
+  await page.locator(".vn-browser .vn-feeds").waitFor();
+  await page.evaluate(async () => {
+    const container = window.Discourse.__container__;
+    container.lookup("service:site-settings").top_menu =
+      "latest|hot|categories";
+    try {
+      await container.lookup("service:router").transitionTo("discovery.new", {
+        queryParams: { subset: "replies" },
+      });
+    } catch (error) {
+      // Discovery can replace the initial transition. Verify the final URL below.
+      if (error.name !== "TransitionAborted") {
+        throw error;
+      }
+    }
+  });
+  await page.waitForURL(`${base}/new?subset=replies`);
+  await dismiss.waitFor();
+  assert.equal(await page.locator(".vn-feeds .new").count(), 0);
+  assert.equal(await page.locator(".dismiss-container-top:visible").count(), 0);
   const search = page.locator(".vn-search input");
   await search.fill("filter");
   await dismiss.waitFor({ state: "hidden" });
