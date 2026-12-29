@@ -82,6 +82,37 @@ async function check(page, base) {
     Math.abs(toggle.x + toggle.width / 2 - collapsed.x - collapsed.width / 2) <
       2
   );
+  // Guests have no unread state. Exercise both forms of core's markup
+  // without changing any account's tracking preferences.
+  const link = rail.locator("a.sidebar-section-link").first();
+  const marker = () =>
+    link.evaluate(
+      (el) =>
+        getComputedStyle(
+          el.querySelector(".sidebar-section-link-prefix"),
+          "::after"
+        ).content
+    );
+  assert.equal(await marker(), "none");
+  await link.evaluate((el) => {
+    const suffix = document.createElement("span");
+    suffix.className = "sidebar-section-link-suffix icon unread";
+    el.append(suffix);
+  });
+  assert.notEqual(await marker(), "none");
+  await link.evaluate((el) => {
+    const badge = el.lastElementChild;
+    badge.className = "sidebar-section-link-content-badge";
+    badge.textContent = "3";
+  });
+  assert.notEqual(await marker(), "none");
+  const heading = rail.locator(".sidebar-section-header-wrapper").first();
+  if (await heading.count()) {
+    assert.equal(
+      await heading.evaluate((el) => getComputedStyle(el).pointerEvents),
+      "none"
+    );
+  }
   const footer = rail.locator(".sidebar-footer-actions-button");
   if ((await footer.count()) > 1) {
     await rail.locator(".varnish-palette-trigger").focus();
@@ -105,6 +136,21 @@ async function check(page, base) {
     await rail.evaluate((el) => getComputedStyle(el).backgroundColor),
     "rgba(0, 0, 0, 0)"
   );
+  assert.equal(await marker(), "none");
+  await link
+    .locator(".sidebar-section-link-content-badge")
+    .evaluate((el) => el.remove());
+  if (await heading.count()) {
+    await heading.evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations().map((animation) => animation.finished)
+      );
+    });
+    assert.equal(
+      await heading.evaluate((el) => getComputedStyle(el).pointerEvents),
+      "auto"
+    );
+  }
   // More is rendered outside the rail. Move to the far side and let the
   // collapse transition finish before checking the original click target.
   const more = rail.locator(".sidebar-more-section-trigger").first();

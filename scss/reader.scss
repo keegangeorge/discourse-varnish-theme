@@ -1,3 +1,43 @@
+// The forum rail lives in the main sidebar or a slot beside a secondary panel.
+@mixin vn-collapsed-rail {
+  .sidebar-section-header-wrapper,
+  .sidebar-section-link-content-text,
+  .sidebar-section-link-suffix,
+  .sidebar-section-link-content-badge,
+  .sidebar-section-link-button {
+    opacity: 0;
+  }
+
+  // Keep the headings in the tab order so keyboard focus reveals the rail.
+  .sidebar-section-header-wrapper {
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  // Core supplies either an unread suffix or a count, never infer unread
+  // state from the icon or an unrelated plugin suffix.
+  .sidebar-section-link:has(
+      > .sidebar-section-link-suffix.unread,
+      > .sidebar-section-link-content-badge:not(:empty)
+    )
+    > .sidebar-section-link-prefix {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      inset-block-start: -0.15rem;
+      inset-inline-end: -0.25rem;
+      width: 0.4375rem;
+      height: 0.4375rem;
+      border-radius: 50%;
+      background-color: var(--vn-accent);
+      box-shadow: 0 0 0 2px var(--vn-bg);
+    }
+  }
+}
+
 .vn-controls,
 .vn-segments,
 .vn-browser__heading,
@@ -105,17 +145,7 @@
         :hover,
         :has(.sidebar-footer-wrapper [aria-expanded="true"])
       ) {
-        .sidebar-section-header-wrapper,
-        .sidebar-section-link-content-text,
-        .sidebar-section-link-suffix,
-        .sidebar-section-link-content-badge,
-        .sidebar-section-link-button {
-          opacity: 0;
-        }
-
-        .sidebar-section-header-wrapper {
-          overflow: hidden;
-        }
+        @include vn-collapsed-rail;
 
         .sidebar-theme-toggle__wrapper .select-kit-header-wrapper {
           opacity: 0;
