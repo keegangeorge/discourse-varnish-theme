@@ -28,6 +28,8 @@
   }
 
   body.vn-panel {
+    --vn-switch-border: 1px solid var(--vn-line);
+
     #main-outlet-wrapper {
       grid-template-areas: "sidebar sidebar content" "sidebar sidebar below-content";
     }
@@ -38,14 +40,15 @@
       min-width: 0;
 
       .sidebar-container {
-        display: grid;
-        grid-template-columns: var(--vn-rail) minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr) auto;
         overflow: visible;
         border: 0;
 
         > .sidebar-sections {
-          grid-area: 1 / 2 / -1 / 3;
+          // Leave the rail in normal flow so any number of panel switches
+          // can sit above or below its links, as configured in Discourse.
+          position: absolute;
+          inset-block: 0;
+          inset-inline: var(--vn-rail) 0;
           padding: 1rem 0.875rem;
           background: var(--vn-bg);
           min-width: 0;
@@ -60,9 +63,9 @@
     }
 
     .vn-rail-slot,
+    .sidebar__panel-switch-button,
     .sidebar-footer-wrapper {
       position: relative;
-      grid-column: 1;
       width: var(--vn-rail);
       z-index: 1;
       background: var(--vn-bg);
@@ -72,7 +75,7 @@
 
     .vn-rail-slot {
       display: flex;
-      grid-row: 1;
+      flex: 1;
       min-height: 0;
       overflow: clip;
 
@@ -99,16 +102,13 @@
       }
     }
 
-    .sidebar-footer-wrapper {
-      grid-row: 2;
-    }
-
     .sidebar-container:not(
       :has(
         .vn-rail-slot:hover,
         .vn-rail-slot :focus-visible,
         .sidebar-footer-wrapper:hover,
-        .sidebar-footer-wrapper:focus-within
+        .sidebar-footer-wrapper:focus-within,
+        .sidebar__panel-switch-button:is(:hover, :focus-visible)
       )
     ) {
       .vn-rail-slot
@@ -122,6 +122,10 @@
         opacity: 0;
       }
 
+      .sidebar-theme-toggle__wrapper .select-kit-header-wrapper {
+        opacity: 0;
+      }
+
       .sidebar-footer-wrapper {
         overflow: clip;
       }
@@ -132,22 +136,48 @@
       }
     }
 
+    // Cast one shadow for the full rail, not one per switch and footer.
+    .sidebar-container::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      width: var(--vn-rail);
+      pointer-events: none;
+    }
+
     .sidebar-container:has(
       .vn-rail-slot:hover,
       .vn-rail-slot :focus-visible,
       .sidebar-footer-wrapper:hover,
-      .sidebar-footer-wrapper:focus-within
+      .sidebar-footer-wrapper:focus-within,
+      .sidebar__panel-switch-button:is(:hover, :focus-visible)
     ) {
       .vn-rail-slot,
+      .sidebar__panel-switch-button,
       .sidebar-footer-wrapper {
         width: var(--d-sidebar-width);
         background-color: var(--vn-raised);
+      }
+
+      &::after {
+        width: var(--d-sidebar-width);
         box-shadow: var(--vn-shadow);
       }
     }
   }
 
+  // Category names need less space than topic titles. Keep the feed tabs
+  // visible and let longer translations wrap rather than scroll offscreen.
+  body.vn-directory:has(.vn-index) {
+    --vn-width: var(--vn-browse-width, 18rem);
+  }
+
   .vn-index {
+    .vn-feeds__links li a {
+      padding-inline: 0.2rem;
+    }
+
     .vn-browser__heading {
       min-height: 2rem;
     }
@@ -225,11 +255,65 @@
     }
   }
 
+  body:is(.vn-split, .vn-directory, .vn-panel) {
+    .sidebar-container > .sidebar__panel-switch-button {
+      flex-shrink: 0;
+      margin: 0;
+      justify-content: flex-start;
+      padding: 0.75rem 0;
+      gap: 0;
+      position: relative;
+      isolation: isolate;
+      border-block: 0;
+      border-inline-start: 0;
+      border-inline-end: var(--vn-switch-border, 0);
+      border-radius: 0;
+      background: var(--d-sidebar-background);
+      box-shadow: none;
+      color: var(--primary);
+      overflow: hidden;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0.2rem 0.5rem;
+        border-radius: 0.72rem;
+        z-index: -1;
+      }
+
+      &:focus-visible::before {
+        outline: 2px solid var(--vn-accent);
+        outline-offset: -2px;
+      }
+
+      .d-icon {
+        flex: 0 0 var(--vn-rail);
+        margin: 0;
+        color: var(--vn-dim);
+      }
+
+      .d-button-label {
+        white-space: nowrap;
+        font-size: 0.94rem;
+      }
+
+      &:is(:hover, :focus-visible) {
+        &::before {
+          background: var(--vn-hover);
+        }
+
+        .d-icon {
+          color: var(--vn-accent);
+        }
+      }
+    }
+  }
+
   body:is(.vn-split, .vn-directory, .vn-panel) .sidebar-footer-actions {
     // Keep controls in the tab order, even while the rail clips their labels.
     flex-wrap: nowrap;
 
-    // Keep the paintbrush under the pointer while the rest of the tools appear.
+    // Keep the palette button under the pointer while the rest of the tools appear.
     margin-inline: 0;
     padding-inline-start: calc(
       (var(--vn-rail) - 2.25rem) / 2 - var(--space-2) - 0.5px
@@ -264,6 +348,61 @@
     .d-icon {
       font-size: 1rem;
     }
+  }
+}
+
+// Sidebar Theme Toggle needs a full row for the current name. Reserve the
+// row even when collapsed so hovering never moves a button out from under
+// the pointer. The component still owns the icon, dropdown and selection.
+:is(.sidebar-wrapper, .hamburger-panel) .sidebar-footer-wrapper {
+  .sidebar-footer-actions:has(.sidebar-theme-toggle__wrapper) {
+    flex-wrap: wrap;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .sidebar-theme-toggle__wrapper {
+    flex: 0 0 100%;
+    order: -1;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+
+    > .d-icon {
+      left: auto;
+      inset-inline-start: 0.6rem;
+      width: 1rem;
+      height: 1rem;
+      color: var(--vn-dim);
+    }
+
+    .select-kit .select-kit-header:focus-visible {
+      outline: 2px solid var(--vn-accent);
+      outline-offset: -2px;
+    }
+
+    .select-kit .select-kit-header .name {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      font-size: 0.8125rem;
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    .select-kit .select-kit-header {
+      min-height: 2.25rem;
+      padding-inline: 2.1rem 0.25rem;
+      border-radius: var(--d-border-radius);
+    }
+  }
+}
+
+@media screen and (width >= 68rem) {
+  body:is(.vn-split, .vn-directory, .vn-panel)
+    .sidebar-footer-wrapper
+    .sidebar-footer-actions:has(.sidebar-theme-toggle__wrapper) {
+    flex: 0 0 calc(var(--d-sidebar-width) - 2 * var(--space-2) - 1px);
   }
 }
 
@@ -322,13 +461,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .vn-panel :is(.vn-rail-slot, .sidebar-footer-wrapper),
-  .vn-directory .sidebar-container {
-    transition:
-      width 200ms var(--vn-ease),
-      background-color 160ms ease;
-  }
-
   .vn-index .vn-browser__rows a {
     transition: background-color 160ms ease;
   }

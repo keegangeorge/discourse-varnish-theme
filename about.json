@@ -1,5 +1,5 @@
 {
-  "name": "discourse-varnish-theme",
+  "name": "Varnish",
   "authors": "Keegan George",
   "theme_version": "0.6.0",
   "assets": {
@@ -9,7 +9,7 @@
   "modifiers": {
     "only_theme_color_schemes": true,
     "svg_icons": [
-      "paintbrush",
+      "palette",
       "circle",
       "table-columns",
       "expand",

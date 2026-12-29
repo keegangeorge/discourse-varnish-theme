@@ -6,6 +6,8 @@ import { settings } from "virtual:theme";
 import getURL from "discourse/lib/get-url";
 import KeyValueStore from "discourse/lib/key-value-store";
 import TrackedMediaQuery from "discourse/lib/tracked-media-query";
+import Category from "discourse/models/category";
+import CategoryList from "discourse/models/category-list";
 
 // One instance per Discourse app. Keep the current topic list in memory.
 export default class Reader {
@@ -18,10 +20,12 @@ export default class Reader {
   @tracked loading = false;
   @tracked failed = false;
   @tracked query = "";
+  @tracked directoryLoaded = false;
   preferences = new KeyValueStore("varnish_");
   wide = new TrackedMediaQuery("(min-width: 68rem)");
   #generation = 0;
   #lastTopicId;
+  #requestedCategories = false;
 
   constructor(api) {
     this.mode =
@@ -134,7 +138,7 @@ export default class Reader {
     // Leave custom sorting and plugin-specific filters on the native table.
     const filter = this.router.currentRoute.attributes?.filterType;
     return (
-      ["latest", "new", "unread", "hot", "top"].includes(filter) &&
+      ["latest", "new", "unread", "unseen", "hot", "top"].includes(filter) &&
       Object.keys(list.listParams || {}).every((key) =>
         ["period", "subset", "filter"].includes(key)
       )
@@ -143,13 +147,15 @@ export default class Reader {
 
   @cached
   get categories() {
-    const hidden = new Set(this.user?.indirectly_muted_category_ids);
-    return this.site.categoriesList.filter(
-      (category) =>
-        !hidden.has(category.id) &&
-        (this.siteSettings.allow_uncategorized_topics ||
-          !category.isUncategorizedCategory)
-    );
+    // The cached categoriesList can still refer to the bootstrap subset
+    // after core appends models in place. Sort the hydrated records instead.
+    let categories = this.site.categoriesList;
+    if (this.directoryLoaded) {
+      categories = this.siteSettings.fixed_category_positions
+        ? this.site.categories
+        : Category.sortCategories(this.site.categoriesByCount);
+    }
+    return this.visibleCategories(categories);
   }
 
   @cached
@@ -256,6 +262,35 @@ export default class Reader {
       this.sidebar.showMainPanel &&
       !this.sidebar.isForcingSidebar
     );
+  }
+
+  visibleCategories(categories) {
+    const hidden = new Set(this.user?.indirectly_muted_category_ids);
+    return categories.filter(
+      (category) =>
+        !hidden.has(category.id) &&
+        (this.siteSettings.allow_uncategorized_topics ||
+          !category.isUncategorizedCategory)
+    );
+  }
+
+  // Lazy sites bootstrap only sidebar and visible topic categories. Load the
+  // first page of /categories once, not on each feed.
+  @action
+  async ensureCategories() {
+    if (!this.site.lazy_load_categories || this.#requestedCategories) {
+      return;
+    }
+    this.#requestedCategories = true;
+    try {
+      if (!this.onRoute("discovery.categories")) {
+        await CategoryList.list(this.store);
+      }
+      this.directoryLoaded = true;
+    } catch {
+      // Keep the preloaded choices and retry the next time a pane mounts.
+      this.#requestedCategories = false;
+    }
   }
 
   // Match parent routes as well: preferences and messages reset the route

@@ -1,0 +1,19 @@
+// Only replace the native discovery picker while the sidebar has its own.
+body.vn-home:has(.vn-browser .vn-gist-layout)
+  .list-controls
+  .topic-list-layout-trigger {
+  display: none;
+}
+
+.vn-row__gist,
+.vn-row__preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-block-start: 0.3rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--vn-dim);
+}

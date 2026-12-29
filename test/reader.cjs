@@ -47,7 +47,18 @@ async function check(page, base) {
         .evaluate((el) => el.offsetHeight),
       0
     );
-    assert.deepEqual(await geometry(), positions);
+    // Core renders either a plain list or a horizontal overflow scroller.
+    assert.equal(
+      await page.locator("#navigation-bar .nav-item_latest:visible").count(),
+      0
+    );
+    const current = await geometry();
+    assert.deepEqual(current.slice(0, 3), positions.slice(0, 3));
+    if (await page.locator(".vn-index").count()) {
+      assert(current[3] < positions[3], "Browse is narrower than Topics");
+    } else {
+      assert.equal(current[3], positions[3]);
+    }
   };
   await assertFeeds();
   const hot = page.locator('.vn-feeds__links a[href$="/hot"]');
@@ -77,7 +88,7 @@ async function check(page, base) {
     assert.equal(
       await rail
         .locator(
-          ".sidebar-footer-actions-button:not(.varnish-palette-trigger):focus-visible"
+          ".sidebar-footer-actions :focus-visible:not(.varnish-palette-trigger)"
         )
         .count(),
       1
@@ -96,6 +107,17 @@ async function check(page, base) {
   await page.locator(".vn-controls button:has(.d-icon-list)").click();
   await visible(".topic-list-item");
   await assertFeeds();
+  const divider = page.locator(".vn-index .vn-resizer");
+  const browseWidth = (await geometry())[3];
+  const bounds = await divider.boundingBox();
+  const edge = bounds.x + bounds.width / 2;
+  await page.mouse.move(edge, bounds.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(edge + 24, bounds.y + 100, { steps: 4 });
+  await page.mouse.up();
+  assert.equal((await geometry())[3], browseWidth + 24);
+  await divider.press("ArrowLeft");
+  assert.equal((await geometry())[3], browseWidth + 16);
   const pairs = Object.keys(schemes).filter((name) => !name.endsWith(" Dark"));
   for (const name of pairs) {
     console.log(name);
@@ -119,6 +141,10 @@ async function check(page, base) {
   await page.reload({ waitUntil: "domcontentloaded" });
   await visible(".topic-list-item");
   await accent(pairs.at(-1) + " Dark");
+  assert.equal((await geometry())[3], browseWidth + 16);
+  await divider.dblclick();
+  assert.equal((await geometry())[3], browseWidth);
+  console.log("Browse drag, keyboard, persistence and reset passed");
   console.log(`${pairs.length} palette pairs and reload passed`);
 
   await page.locator(".vn-controls button:has(.d-icon-table-columns)").click();
