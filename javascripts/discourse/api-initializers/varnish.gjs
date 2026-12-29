@@ -11,6 +11,7 @@ import { i18n } from "discourse-i18n";
 import BrowsePane from "../components/browse-pane.gjs";
 import ContextPane from "../components/context-pane.gjs";
 import DiscoveryHeading from "../components/discovery-heading.gjs";
+import RailMarkers from "../components/rail-markers.gjs";
 import Controls from "../components/reading-controls.gjs";
 import ReplyDock from "../components/reply-dock.gjs";
 import TopicBrowser from "../components/topic-browser.gjs";
@@ -116,6 +117,10 @@ export default apiInitializer((api) => {
   }
   if (settings.enable_split_view) {
     const reader = new Reader(api);
+    api.renderInOutlet(
+      "after-sidebar-sections",
+      <template>{{#if reader.desktop}}<RailMarkers />{{/if}}</template>
+    );
     const siteSettings = api.container.lookup("service:site-settings");
     api.registerValueTransformer("sidebar-panel", ({ value }) => {
       if (value !== "main" || !reader.user) {

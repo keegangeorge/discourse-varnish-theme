@@ -10,6 +10,10 @@
     "only_theme_color_schemes": true,
     "svg_icons": [
       "palette",
+      "folder",
+      "link",
+      "microphone-lines",
+      "hashtag",
       "circle",
       "table-columns",
       "expand",

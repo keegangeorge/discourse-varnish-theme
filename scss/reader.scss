@@ -1,3 +1,75 @@
+.vn-rail-marker {
+  display: none;
+  position: absolute;
+  inset-inline-start: var(--d-sidebar-row-horizontal-padding);
+  inset-block-start: 0.45rem;
+  height: 1.75rem;
+  width: var(--d-sidebar-section-link-prefix-width);
+  align-items: center;
+  justify-content: center;
+  color: var(--d-sidebar-link-icon-color);
+  pointer-events: none;
+}
+
+@media screen and (width >= 68rem) {
+  :is(.vn-split, .vn-directory) .sidebar-wrapper,
+  .vn-panel .vn-rail-slot {
+    .sidebar-section-wrapper:has(> .vn-rail-marker) {
+      &:has(
+          .sidebar-section-link:is(
+            .active,
+            .exact-url-match,
+            .sidebar-section-link--active,
+            .live-sidebar-link--connecting
+          )
+        )
+        > .vn-rail-marker {
+        color: var(--vn-accent);
+      }
+    }
+
+    &:hover:not(:has(:focus-visible))
+      .sidebar-section-wrapper:has(
+        > .vn-rail-marker[data-count]:not([data-revealed])
+      ) {
+      > .sidebar-section-content {
+        height: 0;
+        overflow: clip;
+        pointer-events: none;
+      }
+
+      .sidebar-section-header-caret {
+        transform: rotate(-90deg);
+      }
+    }
+
+    // Generic links share one heading icon even when expanded. Live keeps
+    // its native room icons, locks, actions and participants when expanded.
+    .sidebar-section-wrapper:has(> .vn-rail-marker[data-icon="link"]) {
+      > .vn-rail-marker {
+        display: flex;
+      }
+
+      .sidebar-section-header-caret {
+        order: 1;
+        margin-inline-start: auto;
+      }
+
+      .sidebar-section-header-text {
+        padding-inline-start: calc(
+          var(--d-sidebar-section-link-prefix-width) +
+            var(--d-sidebar-section-link-prefix-margin-right)
+        );
+        white-space: nowrap;
+      }
+
+      .sidebar-section-link-prefix .d-icon-link {
+        visibility: hidden;
+      }
+    }
+  }
+}
+
 // The forum rail lives in the main sidebar or a slot beside a secondary panel.
 @mixin vn-collapsed-rail {
   .sidebar-section-header-wrapper,
@@ -11,6 +83,34 @@
   // Keep the headings in the tab order so keyboard focus reveals the rail.
   .sidebar-section-header-wrapper {
     overflow: hidden;
+    pointer-events: none;
+  }
+
+  .vn-rail-marker {
+    display: flex;
+
+    &[data-count]::after {
+      content: attr(data-count);
+      position: absolute;
+      inset-inline-start: calc(50% + 0.25rem);
+      inset-block-start: -0.1875rem;
+      min-width: 0.9rem;
+      text-align: center;
+      font-size: 0.65rem;
+      font-weight: 600;
+      line-height: 0.9rem;
+      color: var(--vn-dim);
+      background: var(--vn-raised);
+      border: 1px solid var(--vn-line);
+      border-radius: 1rem;
+    }
+  }
+
+  // Retain the tab order. Focusing a row reveals the regular list.
+  .sidebar-section-wrapper:has(> .vn-rail-marker[data-count])
+    > .sidebar-section-content {
+    height: 0;
+    overflow: clip;
     pointer-events: none;
   }
 
