@@ -2,26 +2,76 @@ import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import { trackedMap } from "@ember/reactive/collections";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import { cancel, later, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import { modifier } from "ember-modifier";
 import { themePrefix } from "virtual:theme";
 import TopicLink from "discourse/components/topic-list/topic-link";
 import TopicStatus from "discourse/components/topic-status";
 import bodyClass from "discourse/helpers/body-class";
 import hideApplicationSidebar from "discourse/helpers/hide-application-sidebar";
+import { NotificationLevels } from "discourse/lib/notification-levels";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import FeedNavigation from "./feed-navigation.gjs";
+import PaneResizer from "./pane-resizer.gjs";
 import Controls from "./reading-controls.gjs";
+
+// Let the reader move to the next topic before closing the gap. Cancelling
+// on teardown also covers switching feeds and replies arriving mid-delay.
+const retireRead = modifier((list, [retired, rows]) => {
+  const pending = retired && rows.filter((row) => row.readThrough);
+  if (!pending?.length) {
+    return;
+  }
+
+  const retire = (event) => {
+    if (
+      list.matches(":hover, :has(:focus-visible)") ||
+      list.contains(event?.relatedTarget)
+    ) {
+      return;
+    }
+
+    // Close the gaps together. Keep the selected row in place when scrolled,
+    // including on browsers without native scroll anchoring.
+    const anchor =
+      list.scrollTop > 0 && list.querySelector("[aria-current=page]");
+    const top = anchor && anchor.getBoundingClientRect().top;
+    for (const { item, readThrough } of pending) {
+      retired.set(item.id, readThrough);
+    }
+    if (anchor) {
+      schedule("afterRender", () => {
+        if (anchor.isConnected) {
+          list.scrollTop += anchor.getBoundingClientRect().top - top;
+        }
+      });
+    }
+  };
+  const timer = later(() => {
+    list.addEventListener("pointerleave", retire);
+    list.addEventListener("focusout", retire);
+    retire();
+  }, 4000);
+  return () => {
+    cancel(timer);
+    list.removeEventListener("pointerleave", retire);
+    list.removeEventListener("focusout", retire);
+  };
+});
 
 export default class TopicBrowser extends Component {
   @service currentUser;
   @service composer;
   @service site;
+  @service topicTrackingState;
 
   @cached
   get gists() {
@@ -53,18 +103,46 @@ export default class TopicBrowser extends Component {
     return this.gists?.currentPreference === "table-ai";
   }
 
+  // Never remove records from the discovery model. Core reuses it for the
+  // regular table, pagination and back navigation.
+  @cached
+  get newFeed() {
+    const { list } = this.args.reader;
+    if (list?.filter?.split("/").at(-1) === "new") {
+      return { retired: trackedMap() };
+    }
+  }
+
+  @cached
   get rows() {
     const { reader } = this.args;
     const id = reader.topic?.id;
-    return reader.visibleTopics.map((item) => ({
-      item,
-      current: item.id === id,
-      // Keep subcategory badges when viewing a parent category.
-      author:
-        reader.sourceCategory && reader.sourceCategory.id === item.category?.id
-          ? item.creator
-          : null,
-    }));
+    if (this.newFeed) {
+      // Discourse updates individual tracking records in place.
+      this.topicTrackingState.get("messageCount");
+    }
+    return reader.visibleTopics.flatMap((item) => {
+      const current = item.id === id;
+      const read = this.newFeed && this.readThrough(item);
+      const readThrough = !current && read;
+      if (readThrough && this.newFeed.retired.get(item.id) === readThrough) {
+        return [];
+      }
+      return [
+        {
+          item,
+          current,
+          readThrough,
+          unread: read ? 0 : item.unread_posts,
+          // Keep subcategory badges when viewing a parent category.
+          author:
+            reader.sourceCategory &&
+            reader.sourceCategory.id === item.category?.id
+              ? item.creator
+              : null,
+        },
+      ];
+    });
   }
 
   get canCreate() {
@@ -73,6 +151,25 @@ export default class TopicBrowser extends Component {
       this.currentUser?.can_create_topic &&
       !this.site.isReadOnly
     );
+  }
+
+  readThrough(item) {
+    const state = this.topicTrackingState.findState(item.id);
+    const read = state?.last_read_post_number;
+    if (!read) {
+      return;
+    }
+    // Unified New also holds replies. Opening a tracked thread isn't enough
+    // to clear it when there are still posts below the reading position.
+    if (
+      this.currentUser?.unified_new_enabled &&
+      this.args.reader.list.params?.subset !== "topics" &&
+      state.notification_level >= NotificationLevels.TRACKING &&
+      read < (state.highest_post_number ?? item.highest_post_number)
+    ) {
+      return;
+    }
+    return read;
   }
 
   @action
@@ -167,7 +264,11 @@ export default class TopicBrowser extends Component {
                 {{on "input" this.filter}}
               />
             </label>
-            <div aria-busy={{@reader.loading}} class="vn-browser__rows">
+            <div
+              aria-busy={{@reader.loading}}
+              class="vn-browser__rows"
+              {{retireRead this.newFeed.retired this.rows}}
+            >
               {{#each this.rows key="item.id" as |row|}}
                 <div aria-current={{if row.current "page"}} class="vn-row">
                   <div class="vn-row__meta">
@@ -188,11 +289,11 @@ export default class TopicBrowser extends Component {
                       @disableActions={{true}}
                       @topic={{row.item}}
                     />
-                    {{#if row.item.unread_posts}}
+                    {{#if row.unread}}
                       <span
                         class="vn-row__count"
                         title={{i18n (themePrefix "varnish.unread")}}
-                      >{{row.item.unread_posts}}<span class="sr-only">
+                      >{{row.unread}}<span class="sr-only">
                           {{i18n (themePrefix "varnish.unread")}}</span></span>
                     {{/if}}
                     <span class="vn-row__replies">{{dIcon "far-comment"}}
@@ -228,6 +329,7 @@ export default class TopicBrowser extends Component {
                   }}</button>
               {{/if}}
             </div>
+            <PaneResizer @pane="topics" @reader={{@reader}} />
           </nav>
         {{/if}}
       {{/if}}

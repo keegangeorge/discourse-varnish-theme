@@ -10,6 +10,7 @@ import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import FeedNavigation from "./feed-navigation.gjs";
+import PaneResizer from "./pane-resizer.gjs";
 
 // Core keeps the full table, bulk actions and sorting. Don't put a second
 // copy of that table in the browser, or load an unrelated feed on PMs.
@@ -100,6 +101,7 @@ export default class BrowsePane extends Component {
             (themePrefix "varnish.all_categories")
           }}{{dIcon "arrow-right"}}</a>
       </div>
+      <PaneResizer @pane="browse" @reader={{@reader}} />
     </nav>
   </template>
 }

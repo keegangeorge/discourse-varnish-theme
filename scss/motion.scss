@@ -18,7 +18,10 @@
     transform: scale(0.955);
   }
 
-  .vn-split .sidebar-container {
+  :is(.vn-split, .vn-directory) .sidebar-container,
+  .vn-panel .sidebar-container::after,
+  .vn-panel
+    :is(.vn-rail-slot, .sidebar__panel-switch-button, .sidebar-footer-wrapper) {
     transition:
       width 200ms var(--vn-ease),
       background-color 160ms ease,
@@ -51,7 +54,12 @@
     transform: translateY(-2px);
   }
 
-  .vn-split
+  :is(.vn-split, .vn-directory, .vn-panel)
+    .sidebar__panel-switch-button::before {
+    transition: background-color 180ms ease;
+  }
+
+  :is(.vn-split, .vn-directory, .vn-panel)
     .sidebar-container
     :is(
       .sidebar-section-link-content-text,

@@ -28,6 +28,8 @@
   }
 
   body.vn-panel {
+    --vn-switch-border: 1px solid var(--vn-line);
+
     #main-outlet-wrapper {
       grid-template-areas: "sidebar sidebar content" "sidebar sidebar below-content";
     }
@@ -134,6 +136,16 @@
       }
     }
 
+    // Cast one shadow for the full rail, not one per switch and footer.
+    .sidebar-container::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      width: var(--vn-rail);
+      pointer-events: none;
+    }
+
     .sidebar-container:has(
       .vn-rail-slot:hover,
       .vn-rail-slot :focus-visible,
@@ -146,12 +158,26 @@
       .sidebar-footer-wrapper {
         width: var(--d-sidebar-width);
         background-color: var(--vn-raised);
+      }
+
+      &::after {
+        width: var(--d-sidebar-width);
         box-shadow: var(--vn-shadow);
       }
     }
   }
 
+  // Category names need less space than topic titles. Keep the feed tabs
+  // visible and let longer translations wrap rather than scroll offscreen.
+  body.vn-directory:has(.vn-index) {
+    --vn-width: var(--vn-browse-width, 18rem);
+  }
+
   .vn-index {
+    .vn-feeds__links li a {
+      padding-inline: 0.2rem;
+    }
+
     .vn-browser__heading {
       min-height: 2rem;
     }
@@ -236,16 +262,28 @@
       justify-content: flex-start;
       padding: 0.75rem 0;
       gap: 0;
-      border: 0;
+      position: relative;
+      isolation: isolate;
+      border-block: 0;
+      border-inline-start: 0;
+      border-inline-end: var(--vn-switch-border, 0);
       border-radius: 0;
       background: var(--d-sidebar-background);
       box-shadow: none;
       color: var(--primary);
       overflow: hidden;
 
-      &:focus-visible {
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0.2rem 0.5rem;
+        border-radius: 0.72rem;
+        z-index: -1;
+      }
+
+      &:focus-visible::before {
         outline: 2px solid var(--vn-accent);
-        outline-offset: -3px;
+        outline-offset: -2px;
       }
 
       .d-icon {
@@ -260,7 +298,9 @@
       }
 
       &:is(:hover, :focus-visible) {
-        background: var(--vn-raised);
+        &::before {
+          background: var(--vn-hover);
+        }
 
         .d-icon {
           color: var(--vn-accent);
@@ -421,13 +461,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .vn-panel :is(.vn-rail-slot, .sidebar-footer-wrapper),
-  .vn-directory .sidebar-container {
-    transition:
-      width 200ms var(--vn-ease),
-      background-color 160ms ease;
-  }
-
   .vn-index .vn-browser__rows a {
     transition: background-color 160ms ease;
   }

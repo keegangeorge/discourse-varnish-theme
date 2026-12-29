@@ -43,7 +43,7 @@
 
   body:is(.vn-split, .vn-directory, .vn-panel) {
     --vn-rail: 0px;
-    --vn-width: clamp(19rem, 24vw, 24rem);
+    --vn-width: var(--vn-topics-width, clamp(19rem, 24vw, 24rem));
     --d-main-content-gap: 0px;
 
     &.has-sidebar-page {
@@ -508,4 +508,34 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.vn-resizer {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 0.75rem;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: calc(50% - 1.25rem);
+    inset-inline-end: 0.25rem;
+    width: 0.2rem;
+    border-radius: 1rem;
+    background: var(--vn-line);
+  }
+
+  &:is(:hover, :active, :focus-visible)::after {
+    background: var(--vn-accent);
+    inset-block: 1.5rem;
+  }
+}
+
+body:has(.vn-resizer:active) {
+  user-select: none;
+  cursor: col-resize;
 }

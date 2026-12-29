@@ -19,6 +19,8 @@ en:
     all_categories: "All categories"
     no_categories: "No matching categories"
     choose_topic: "Choose a topic from the list to start reading."
+    resize: "Resize sidebar"
+    resize_hint: "Drag or use the arrow keys to resize. Double-click or press Enter to reset."
     layout: "Reading layout"
     list: "Back to topic list"
     split: "Split view"
