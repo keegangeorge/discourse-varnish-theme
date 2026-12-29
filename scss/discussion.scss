@@ -135,17 +135,9 @@ body:is(.vn-split, .vn-focus) {
   margin-block-start: 0.5rem;
   background: transparent;
 
-  // Fade the last line of the stream under the dock, keeping the native
-  // timeline clickable and the post text and editor on the same baseline.
+  // Use the input's own shadow instead of core's full-width page fade.
   &::before {
-    inset: -1.25rem calc(0px - var(--topic-body-width-padding)) 0
-      calc(0px - var(--vn-post-inset));
-    height: auto;
-    background: linear-gradient(
-      transparent,
-      var(--vn-page, var(--secondary)) 2.25rem
-    );
-    z-index: -1;
+    content: none;
   }
 
   // Use the same avatar gutter as a post, even as the toolbar opens upward.
@@ -200,17 +192,18 @@ body:is(.vn-split, .vn-focus) {
   }
 
   .d-editor-textarea-column {
+    --vn-dock-shadow: 0 2px 10px light-dark(#10101d14, #0003);
     border-radius: 1.1rem;
     background-color: var(--vn-raised);
     border: 1px solid color-mix(in srgb, var(--primary) 16%, transparent);
-    box-shadow: var(--vn-shadow);
+    box-shadow: var(--vn-dock-shadow);
 
     &:focus-within {
       outline: none;
       border-color: var(--vn-accent);
       box-shadow:
         0 0 0 3px var(--vn-soft),
-        var(--vn-shadow);
+        var(--vn-dock-shadow);
     }
   }
 

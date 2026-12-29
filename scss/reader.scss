@@ -97,8 +97,11 @@
         }
       }
 
+      // DMenu renders outside the rail. Follow its trigger while the pointer
+      // is in the flyout, without pinning ordinary expanded sections.
       &:not(
         :has(:focus-visible),
+        :has(.fk-d-menu__trigger[aria-expanded="true"]),
         :hover,
         :has(.sidebar-footer-wrapper [aria-expanded="true"])
       ) {
@@ -126,6 +129,7 @@
 
       &:is(
           :has(:focus-visible),
+          :has(.fk-d-menu__trigger[aria-expanded="true"]),
           :hover,
           :has(.sidebar-footer-wrapper [aria-expanded="true"])
         )

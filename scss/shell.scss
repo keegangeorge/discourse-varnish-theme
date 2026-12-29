@@ -106,6 +106,8 @@
       :has(
         .vn-rail-slot:hover,
         .vn-rail-slot :focus-visible,
+        .vn-rail-slot .fk-d-menu__trigger[aria-expanded="true"],
+        .sidebar-footer-wrapper [aria-expanded="true"],
         .sidebar-footer-wrapper:hover,
         .sidebar-footer-wrapper:focus-within,
         .sidebar__panel-switch-button:is(:hover, :focus-visible)
@@ -149,6 +151,8 @@
     .sidebar-container:has(
       .vn-rail-slot:hover,
       .vn-rail-slot :focus-visible,
+      .vn-rail-slot .fk-d-menu__trigger[aria-expanded="true"],
+      .sidebar-footer-wrapper [aria-expanded="true"],
       .sidebar-footer-wrapper:hover,
       .sidebar-footer-wrapper:focus-within,
       .sidebar__panel-switch-button:is(:hover, :focus-visible)
