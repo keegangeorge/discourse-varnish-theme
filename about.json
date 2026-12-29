@@ -9,7 +9,7 @@
   "modifiers": {
     "only_theme_color_schemes": true,
     "svg_icons": [
-      "paintbrush",
+      "palette",
       "circle",
       "table-columns",
       "expand",

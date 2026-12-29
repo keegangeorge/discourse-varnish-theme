@@ -59,6 +59,13 @@
   --vn-line: color-mix(in srgb, var(--primary) 10%, transparent);
   --vn-hover: color-mix(in srgb, var(--primary) 6%, transparent);
   --vn-soft: color-mix(in srgb, var(--vn-accent) 10%, transparent);
+
+  // Core's numeric tertiary steps are fixed at palette compilation time.
+  --d-unread-notification-background: color-mix(
+    in srgb,
+    var(--vn-accent) 14%,
+    var(--vn-raised)
+  );
   --vn-shadow:
     0 1px 3px light-dark(#10101d0a, #0004),
     0 10px 32px -8px light-dark(#16163020, #0009);

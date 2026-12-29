@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import BreadCrumbs from "discourse/components/bread-crumbs";
 import NavigationItem from "discourse/components/navigation-item";
@@ -100,7 +101,7 @@ export default class FeedNavigation extends Component {
   }
 
   <template>
-    <div class="vn-feeds">
+    <div class="vn-feeds" {{didInsert @reader.ensureCategories}}>
       <BreadCrumbs
         @additionalTags={{this.router.currentRoute.attributes.additionalTags}}
         @categories={{@reader.categories}}

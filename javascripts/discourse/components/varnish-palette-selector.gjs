@@ -131,7 +131,7 @@ export default class VarnishPaletteSelector extends Component {
       <DMenu
         @ariaLabel={{i18n (themePrefix "varnish_palette.choose")}}
         @disabled={{this.loading}}
-        @icon="paintbrush"
+        @icon="palette"
         @identifier="varnish-palette"
         @inline={{true}}
         @placement="top-start"

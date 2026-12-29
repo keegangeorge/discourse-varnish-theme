@@ -147,3 +147,42 @@
       border-color 180ms;
   }
 }
+
+// Chat positions its notices over the stream. Reserve the sticky date's
+// 40px row plus a gap, including in the narrow chat drawer.
+.chat-channel__overlays .chat-notices {
+  margin-block-start: calc(40px + 0.5rem);
+  padding-inline: 0.75rem;
+  box-sizing: border-box;
+
+  .chat-retention-reminder,
+  .chat-notices__notice {
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 100vmax;
+    background: color-mix(in srgb, var(--vn-accent) 11%, var(--vn-raised));
+    border: 1px solid var(--vn-line);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    padding-block: 0.2rem;
+    padding-inline: 1rem 0.32rem;
+    overflow-wrap: anywhere;
+    box-shadow: var(--vn-shadow);
+
+    p {
+      margin: 0;
+    }
+
+    .btn {
+      flex-shrink: 0;
+      align-self: center;
+      padding: 0.45rem;
+      border-radius: 50%;
+
+      @media (pointer: coarse) {
+        min-width: 2.5rem;
+        min-height: 2.5rem;
+      }
+    }
+  }
+}

@@ -47,6 +47,11 @@ async function check(page, base) {
         .evaluate((el) => el.offsetHeight),
       0
     );
+    // Core renders either a plain list or a horizontal overflow scroller.
+    assert.equal(
+      await page.locator("#navigation-bar .nav-item_latest:visible").count(),
+      0
+    );
     assert.deepEqual(await geometry(), positions);
   };
   await assertFeeds();
@@ -77,7 +82,7 @@ async function check(page, base) {
     assert.equal(
       await rail
         .locator(
-          ".sidebar-footer-actions-button:not(.varnish-palette-trigger):focus-visible"
+          ".sidebar-footer-actions :focus-visible:not(.varnish-palette-trigger)"
         )
         .count(),
       1

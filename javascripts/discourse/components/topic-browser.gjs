@@ -1,7 +1,10 @@
 import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import { themePrefix } from "virtual:theme";
 import TopicLink from "discourse/components/topic-list/topic-link";
 import TopicStatus from "discourse/components/topic-status";
@@ -19,6 +22,36 @@ export default class TopicBrowser extends Component {
   @service currentUser;
   @service composer;
   @service site;
+
+  @cached
+  get gists() {
+    const { reader } = this.args;
+    const { siteSettings } = reader;
+    // Match the AI connector. The server decides which gists to serialize.
+    if (
+      !siteSettings.discourse_ai_enabled ||
+      !siteSettings.ai_summarization_enabled
+    ) {
+      return;
+    }
+
+    // On topic routes gists.showToggle checks related/suggested topics, not
+    // the retained discovery list. Keep the picker stable during local search.
+    const topics =
+      reader.list?.topics ?? reader.discovery.currentTopicList?.topics;
+    if (!topics?.some((topic) => topic.ai_topic_gist)) {
+      return;
+    }
+
+    const owner = getOwner(this);
+    if (!owner.lookup("service:topic-thumbnails")?.enabledForRoute) {
+      return owner.lookup("service:gists");
+    }
+  }
+
+  get expanded() {
+    return this.gists?.currentPreference === "table-ai";
+  }
 
   get rows() {
     const { reader } = this.args;
@@ -40,6 +73,11 @@ export default class TopicBrowser extends Component {
       this.currentUser?.can_create_topic &&
       !this.site.isReadOnly
     );
+  }
+
+  @action
+  setLayout(layout) {
+    this.gists.setPreference(layout);
   }
 
   @action
@@ -97,6 +135,28 @@ export default class TopicBrowser extends Component {
               {{/if}}
             </div>
             <FeedNavigation @reader={{@reader}} />
+            {{#if this.gists}}
+              <div class="vn-segments vn-gist-layout">
+                <button
+                  aria-pressed={{if this.expanded "false" "true"}}
+                  type="button"
+                  {{on "click" (fn this.setLayout "table")}}
+                >{{i18n
+                    "discourse_ai.summarization.topic_list_layout.button.compact"
+                  }}</button>
+                <button
+                  aria-pressed={{if this.expanded "true" "false"}}
+                  title={{i18n
+                    "discourse_ai.summarization.topic_list_layout.button.expanded_description"
+                  }}
+                  type="button"
+                  {{on "click" (fn this.setLayout "table-ai")}}
+                ><span>{{dIcon "discourse-table-sparkles"}}
+                    {{i18n
+                      "discourse_ai.summarization.topic_list_layout.button.expanded"
+                    }}</span></button>
+              </div>
+            {{/if}}
             <label class="vn-search">
               {{dIcon "magnifying-glass"}}
               <input
@@ -141,6 +201,15 @@ export default class TopicBrowser extends Component {
                     <span>{{dFormatDate row.item.bumpedAt format="tiny"}}</span>
                   </div>
                   <TopicLink @topic={{row.item}} />
+                  {{#if this.expanded}}
+                    {{#if row.item.ai_topic_gist}}
+                      <div class="vn-row__gist">{{row.item.ai_topic_gist}}</div>
+                    {{else if row.item.escapedExcerpt}}
+                      <div class="vn-row__preview">{{trustHTML
+                          row.item.escapedExcerpt
+                        }}</div>
+                    {{/if}}
+                  {{/if}}
                 </div>
               {{else}}
                 {{#unless @reader.loading}}{{#unless @reader.failed}}<p>{{i18n
