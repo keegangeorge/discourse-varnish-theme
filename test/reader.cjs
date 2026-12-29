@@ -104,6 +104,29 @@ async function check(page, base) {
     await rail.evaluate((el) => getComputedStyle(el).backgroundColor),
     "rgba(0, 0, 0, 0)"
   );
+  // More is rendered outside the rail. Move to the far side and let the
+  // collapse transition finish before checking the original click target.
+  const more = rail.locator(".sidebar-more-section-trigger").first();
+  if (await more.isVisible()) {
+    const settledWidth = () =>
+      rail.evaluate(async (el) => {
+        await Promise.all(
+          el.getAnimations().map((animation) => animation.finished)
+        );
+        return el.offsetWidth;
+      });
+    const expanded = await settledWidth();
+    await more.click();
+    const menu = page.locator(".sidebar-more-section-content").first();
+    await menu.waitFor();
+    const bounds = await menu.boundingBox();
+    await page.mouse.move(bounds.x + bounds.width - 20, bounds.y + 24);
+    assert.equal(await settledWidth(), expanded);
+    assert(await menu.evaluate((el) => el.matches(":hover")));
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "hidden" });
+    console.log("Sidebar More menu stayed under the pointer");
+  }
   await page.locator(".vn-controls button:has(.d-icon-list)").click();
   await visible(".topic-list-item");
   await assertFeeds();
