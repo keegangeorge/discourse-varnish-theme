@@ -132,7 +132,7 @@
 
 // This is a reading list, not the sortable discovery table. Keep native
 // column semantics and leave any tab switchers or plugin controls visible.
-.desktop-view #suggested-topics .topic-list {
+.desktop-view :is(#suggested-topics, #related-topics) .topic-list {
   --d-topic-list-data-padding-y: 0.65rem;
   --topic-title-font-weight--visited: 530;
   --topic-title-font-weight: 640;
@@ -192,7 +192,7 @@
   }
 }
 
-.more-topics__lists.single-list #suggested-topics {
+.more-topics__lists.single-list :is(#suggested-topics, #related-topics) {
   .more-topics__list-title {
     margin-block-end: 0.5rem;
     padding-block-start: 1.375rem;
