@@ -1,8 +1,12 @@
 {
   "name": "discourse-varnish-theme",
   "private": true,
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
-    "lint": "eslint javascripts && stylelint '{common,scss}/**/*.scss' && prettier --check javascripts scss common about.json",
+    "lint": "pnpm lint:js && pnpm lint:css && pnpm lint:prettier",
+    "lint:js": "eslint javascripts",
+    "lint:css": "stylelint '{common,desktop,mobile,javascripts,scss}/**/*.scss'",
+    "lint:prettier": "prettier --check '{javascripts,common,desktop,mobile,scss}/**/*.{js,gjs,ts,gts,hbs,scss}' about.json",
     "smoke": "node test/reader.cjs",
     "smoke:mobile": "node test/mobile.cjs"
   },
