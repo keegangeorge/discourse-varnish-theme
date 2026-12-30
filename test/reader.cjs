@@ -3,6 +3,42 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const { color_schemes: schemes } = require("../about.json");
 
+async function selectLayout(page, icon) {
+  const picker = page.locator(".sidebar-container > .vn-controls");
+  await picker.hover({ position: { x: 24, y: 24 } });
+  // Record animation starts at the layout change, even if the browser
+  // finishes the transition before Playwright gets control back.
+  const recorder = await page
+    .locator("#main-outlet-wrapper")
+    .evaluateHandle((grid) => {
+      const moves = new Set();
+      const observer = new MutationObserver(() => {
+        for (const animation of grid.getAnimations()) {
+          if (
+            animation.effect
+              .getKeyframes()
+              .some((frame) => frame.gridTemplateColumns)
+          ) {
+            moves.add(animation);
+          }
+        }
+      });
+      observer.observe(document.body, { attributeFilter: ["class"] });
+      return { moves, observer };
+    });
+  await picker.locator(`:is(button, a):has(.d-icon-${icon})`).click();
+  await page.mouse.move(600, 20);
+  const count = await recorder.evaluate(async ({ moves, observer }) => {
+    observer.disconnect();
+    // A cancelled animation has a new, unresolved `finished` promise.
+    const active = [...moves].filter((move) => move.playState !== "idle");
+    await Promise.allSettled(active.map((move) => move.finished));
+    return moves.size;
+  });
+  await recorder.dispose();
+  return count;
+}
+
 async function check(page, base) {
   const errors = [];
   page.setDefaultTimeout(8000);
@@ -151,17 +187,17 @@ async function check(page, base) {
       "auto"
     );
   }
+  const settledWidth = () =>
+    rail.evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations().map((animation) => animation.finished)
+      );
+      return el.offsetWidth;
+    });
   // More is rendered outside the rail. Move to the far side and let the
   // collapse transition finish before checking the original click target.
   const more = rail.locator(".sidebar-more-section-trigger").first();
   if (await more.isVisible()) {
-    const settledWidth = () =>
-      rail.evaluate(async (el) => {
-        await Promise.all(
-          el.getAnimations().map((animation) => animation.finished)
-        );
-        return el.offsetWidth;
-      });
     const expanded = await settledWidth();
     await more.click();
     const menu = page.locator(".sidebar-more-section-content").first();
@@ -174,7 +210,47 @@ async function check(page, base) {
     await menu.waitFor({ state: "hidden" });
     console.log("Sidebar More menu stayed under the pointer");
   }
-  await page.locator(".vn-controls button:has(.d-icon-list)").click();
+  const sidebarToggle = page.locator(".header-sidebar-toggle button");
+  await sidebarToggle.click();
+  await visible(".d-header .vn-controls");
+  await sidebarToggle.click();
+  await visible(".sidebar-container .vn-layout-icon .d-icon-table-columns");
+  assert.equal(await page.locator(".vn-controls").count(), 1);
+  await page.locator(".vn-controls button").first().focus();
+  await page.keyboard.press("Tab");
+  await visible(".vn-controls button:focus-visible");
+  assert((await settledWidth()) > collapsed.width + 40);
+  await page.keyboard.press("Shift+Tab");
+  const exitFocus = page.locator(".vn-controls button:has(.d-icon-compress)");
+  const feedUrl = page.url();
+  assert.equal(await selectLayout(page, "expand"), 1);
+  await visible("body.vn-focus .topic-list-item");
+  await visible("#navigation-bar .nav-item_latest");
+  assert.equal(page.url(), feedUrl);
+  assert.equal(
+    await page.locator(".vn-browser, .vn-index, .topic-post").count(),
+    0
+  );
+  assert.equal(await exitFocus.getAttribute("aria-pressed"), "true");
+  const content = page.locator("#main-outlet");
+  const frame = await content.boundingBox();
+  await visible(".vn-layout-icon .d-icon-compress");
+  assert.equal(await settledWidth(), Math.round(collapsed.width));
+  const gutter = frame.x - (collapsed.x + collapsed.width);
+  assert(gutter > 0, "Keep the rail divider clear of the Focus frame");
+  await rail.hover();
+  await page.waitForFunction(
+    (width) =>
+      document.querySelector(".sidebar-container").offsetWidth > width + 40,
+    collapsed.width
+  );
+  assert.equal((await content.boundingBox()).x, frame.x);
+  await selectLayout(page, "compress");
+  await visible(".vn-welcome");
+  assert.equal(page.url(), feedUrl);
+  console.log("Focus opens the full feed in place with an overlay rail");
+
+  await selectLayout(page, "list");
   await visible(".topic-list-item");
   await assertFeeds();
   const divider = page.locator(".vn-index .vn-resizer");
@@ -217,7 +293,7 @@ async function check(page, base) {
   console.log("Browse drag, keyboard, persistence and reset passed");
   console.log(`${pairs.length} palette pairs and reload passed`);
 
-  await page.locator(".vn-controls button:has(.d-icon-table-columns)").click();
+  await selectLayout(page, "table-columns");
   await visible(".vn-welcome #welcome-banner-search-input");
   const browserPane = await page.locator(".vn-browser").elementHandle();
   assert.equal(await page.locator(".welcome-banner").count(), 1);
@@ -241,12 +317,15 @@ async function check(page, base) {
   await page.locator(".vn-details-trigger").click();
   await visible(".vn-details");
   await page.keyboard.press("Escape");
-  await page.locator(".vn-controls button:has(.d-icon-expand)").click();
-  await visible("body.vn-focus");
+  const readingUrl = page.url();
+  await selectLayout(page, "expand");
+  await visible("body.vn-focus .sidebar-container");
+  assert.equal(page.url(), readingUrl);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await visible("body.vn-focus");
+  await visible("body.vn-focus .topic-post");
+  await exitFocus.waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.locator(".vn-controls button:has(.d-icon-table-columns)").click();
+  assert.equal(await selectLayout(page, "table-columns"), 0);
   await visible(".vn-browser");
   assert.equal(
     await page
@@ -257,7 +336,7 @@ async function check(page, base) {
   await page.setViewportSize({ width: 820, height: 900 });
   await page.locator(".vn-browser").waitFor({ state: "detached" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.locator(".vn-controls a").click();
+  await selectLayout(page, "list");
   await page.waitForURL(`${base}/latest`);
   await visible(".topic-list-item");
   assert.equal(
@@ -268,6 +347,14 @@ async function check(page, base) {
   await page.goto(`${base}/about`, { waitUntil: "domcontentloaded" });
   await visible('.vn-context a[aria-current="page"][href$="/about"]');
   assert.equal(await page.locator(".vn-index, .vn-browser").count(), 0);
+  await selectLayout(page, "expand");
+  await visible("body.vn-focus .sidebar-container");
+  assert.equal(await page.locator(".vn-context").count(), 0);
+  await page.setViewportSize({ width: 820, height: 900 });
+  await page.locator("body.vn-focus").waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await selectLayout(page, "compress");
+  await visible(".vn-context");
   const toggleContext = page.locator(".vn-context__toggle");
   const openWidth = (await page.locator("#main-outlet").boundingBox()).width;
   await toggleContext.click();
@@ -287,14 +374,41 @@ async function check(page, base) {
   await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
   await visible(".vn-index");
   await visible(".topic-list-item");
+  // Narrow desktop uses the slide-in menu. Save the layout for later
+  // without navigating, opening a topic, or trying to squeeze in a pane.
+  await page.setViewportSize({ width: 740, height: 898 });
+  await page.locator(".header-sidebar-toggle button.narrow-desktop").click();
+  const drawer = page.locator(".hamburger-panel .sidebar-hamburger-dropdown");
+  assert.equal(
+    await drawer.locator(".sidebar__panel-switch-button").count(),
+    0
+  );
+  const choices = drawer.locator(".vn-layout-preference button");
+  await choices.first().waitFor();
+  assert.equal(await choices.count(), 3);
+  const links = drawer.locator(".sidebar-section-link:visible");
+  if ((await links.count()) > 1) {
+    assert(
+      (await links.nth(1).boundingBox()).y >
+        (await links.first().boundingBox()).y
+    );
+  }
+  await drawer.locator("button:has(.d-icon-expand)").click();
+  assert.equal(
+    await page.locator(".vn-browser, .topic-post, .vn-focus").count(),
+    0
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await visible("body.vn-focus .topic-list-item");
+  await selectLayout(page, "list");
+  await visible(".vn-index");
+  console.log("Narrow desktop drawer and wide-screen layout preference passed");
   // Follow a public category from the sidebar, if the site has one.
   const categoryLink = page
     .locator('.sidebar-container a[href*="/c/"]')
     .first();
   if (await categoryLink.count()) {
-    await page
-      .locator(".vn-controls button:has(.d-icon-table-columns)")
-      .click();
+    await selectLayout(page, "table-columns");
     await visible(".vn-welcome");
     await rail.hover();
     await categoryLink.click();
@@ -345,9 +459,7 @@ async function checkPersonalized(page, base) {
     await page.locator('.vn-feed-methods [aria-pressed="true"]').waitFor();
   }
   // Switching layouts on the same route reveals a previously hidden picker.
-  await page
-    .locator(".vn-browser__heading .vn-controls button:first-child")
-    .click();
+  await selectLayout(page, "list");
   await list.first().waitFor();
   if (await picker.count()) {
     const selected = picker.locator("label:has(input:checked)");
@@ -356,7 +468,7 @@ async function checkPersonalized(page, base) {
       "rgba(0, 0, 0, 0)"
     );
   }
-  await page.locator('.vn-controls button[aria-pressed="false"]').click();
+  await selectLayout(page, "table-columns");
   const options = page.locator(".vn-row .personalized-feed-options").first();
   await options.click();
   await page.locator(".personalized-feed-menu").waitFor();
@@ -385,22 +497,26 @@ async function checkPersonalized(page, base) {
   }
   assert.equal(await feed.getAttribute("aria-current"), "page");
   assert.deepEqual((await ids(rows)).slice(0, ranked.length), ranked);
-  await page.locator('.vn-controls a[href$="/personalized"]').click();
+  await selectLayout(page, "list");
   await list.first().waitFor();
   if (await picker.count()) {
     assert.ok((await picker.boundingBox()).height >= 32);
   }
-  await page.locator('.vn-controls button[aria-pressed="false"]').click();
+  await selectLayout(page, "table-columns");
   await rows.first().waitFor();
   assert.equal(await list.count(), 0);
   console.log("Personalized feed navigation, ranking and return passed");
 }
 
-// Optional: use a test member with at least two new replies. Intercept the
+// Optional: use a test member with new replies. Intercept the
 // bulk action so the test never dismisses the member's actual feed.
 async function checkNew(page, base) {
   page.setDefaultTimeout(8000);
   const requests = [];
+  // Keep the unread fixture available for repeated runs.
+  await page.route("**/topics/timings*", (route) =>
+    route.fulfill({ json: {} })
+  );
   await page.route("**/topics/reset-new*", async (route) => {
     requests.push(route.request().postDataJSON());
     await route.fulfill({ json: { topic_ids: [] } });
@@ -411,6 +527,27 @@ async function checkNew(page, base) {
   const dismiss = page.locator(".vn-dismiss .d-combo-button-button");
   await dismiss.waitFor();
   assert.equal(await page.locator(".dismiss-container-top:visible").count(), 0);
+
+  // Simulate finishing a topic in a second tab, without marking that
+  // topic read on the server. Returning from Focus must not resurrect it.
+  await page.mouse.move(720, 400);
+  const retiredId = await page
+    .locator(".vn-row a.title")
+    .first()
+    .evaluate((link) => {
+      const tracking = window.Discourse.__container__.lookup(
+        "service:topic-tracking-state"
+      );
+      const id = Number(link.dataset.topicId);
+      tracking.updateSeen(id, tracking.findState(id).highest_post_number);
+      return id;
+    });
+  const retired = page.locator(`.vn-row a.title[data-topic-id="${retiredId}"]`);
+  await retired.waitFor({ state: "detached" });
+  await selectLayout(page, "expand");
+  await selectLayout(page, "compress");
+  await page.locator(".vn-browser[data-new-feed]").waitFor();
+  assert.equal(await retired.count(), 0);
 
   // Simulate a site without New in top_menu in this browser only. Rebuild
   // the navigation on the next route so its cached items see the change.
@@ -456,6 +593,26 @@ async function checkNew(page, base) {
   console.log("New sidebar dismissal and retained reply scope passed");
 }
 
+// Optional: a test member with Chat in a separate sidebar panel.
+async function checkChat(page, base) {
+  await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
+  const toggle = page.locator(".header-sidebar-toggle button");
+  const drawer = page.locator(".hamburger-panel .menu-panel");
+  await toggle.click();
+  await drawer
+    .locator('.sidebar__panel-switch-button[data-key="chat"]')
+    .click();
+  await page.waitForURL(`${base}/chat/**`);
+  if (!(await drawer.isVisible())) {
+    await toggle.click();
+  }
+  await drawer
+    .locator('.sidebar__panel-switch-button[data-key="main"]')
+    .click();
+  await page.waitForURL(`${base}/latest`);
+  console.log("Narrow desktop Chat and Forum switches passed");
+}
+
 async function run() {
   assert(process.env.VARNISH_URL, "Set VARNISH_URL to the forum root");
   const browser = await chromium.launch({
@@ -465,11 +622,20 @@ async function run() {
     const options = {
       viewport: { width: 1440, height: 900 },
       colorScheme: "dark",
+      reducedMotion: "no-preference",
       serviceWorkers: "block",
       ignoreHTTPSErrors: process.env.VARNISH_LOCAL_TLS === "1",
     };
     const base = process.env.VARNISH_URL.replace(/\/$/, "");
     await check(await browser.newPage(options), base);
+    if (process.env.VARNISH_CHAT_STATE) {
+      const member = await browser.newPage({
+        ...options,
+        viewport: { width: 740, height: 898 },
+        storageState: process.env.VARNISH_CHAT_STATE,
+      });
+      await checkChat(member, base);
+    }
     if (process.env.VARNISH_NEW_STATE) {
       const member = await browser.newPage({
         ...options,

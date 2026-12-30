@@ -4,7 +4,8 @@
   --header_primary-high: var(--primary-high);
   --header_primary-medium: var(--vn-dim);
   --header_primary-low-mid: var(--vn-dim);
-  --d-header-icon-color: var(--vn-dim);
+  --vn-header-glyph: 1.375rem;
+  --d-header-icon-color: var(--vn-nav-icon);
   --d-header-icon-color--hover: var(--primary);
   --d-header-icon-color--active: var(--vn-accent);
   --d-header-icon-background--hover: var(--vn-hover);
@@ -44,7 +45,7 @@
     border-radius: 0.7rem;
 
     > .d-icon {
-      font-size: 1.28rem;
+      font-size: var(--vn-header-glyph);
     }
 
     &:focus-visible {
@@ -54,7 +55,7 @@
   }
 
   .header-sidebar-toggle button {
-    color: var(--vn-dim);
+    color: var(--d-header-icon-color);
 
     &:is(:hover, :focus-visible) {
       color: var(--primary);
@@ -66,14 +67,33 @@
     }
   }
 
-  .d-header-icons .icon img.avatar {
+  // Keep counts inside the header, including on taller mobile tap targets.
+  .d-header-icons {
+    --d-header-badge-top: calc(50% - var(--vn-header-glyph));
+    --d-header-badge-right: calc(50% - var(--vn-header-glyph) - 0.125rem);
+  }
+
+  // Size the artwork, not the hit areas. A portrait needs a little more
+  // room than an icon, but shouldn't fill the entire button.
+  .d-header-icons .current-user .icon img.avatar {
+    width: calc(var(--vn-header-glyph) + 0.125rem);
+    height: calc(var(--vn-header-glyph) + 0.125rem);
     box-shadow: 0 0 0 1px var(--vn-line);
+  }
+
+  // Chat normally sizes a plain dot like a count. Keep numeric badges at
+  // their native size and anchor the smaller dot to the glyph's top corner.
+  .d-header-icons .chat-header-icon .icon .d-new-indicator {
+    --d-new-indicator-size: 0.5625rem;
+    --d-header-badge-top: calc(50% - var(--vn-header-glyph) * 0.75);
+    --d-header-badge-right: calc(50% - var(--vn-header-glyph) * 0.85);
+    border-color: var(--vn-bg);
   }
 
   .d-header-icons .badge-notification {
     font-weight: 610;
     font-variant-numeric: tabular-nums;
-    box-shadow: 0 0 0 2px var(--vn-bg);
+    border-color: var(--vn-bg);
   }
 
   @media (width <= 40rem) {
@@ -96,11 +116,13 @@
   --d-sidebar-border-color: transparent;
   --d-sidebar-section-border-color: var(--vn-line);
   --d-sidebar-header-color: var(--vn-dim);
-  --d-sidebar-header-icon-color: var(--vn-dim);
+  --d-sidebar-header-icon-color: var(--vn-nav-icon);
   --d-sidebar-header-text-transform: none;
   --d-sidebar-header-font-weight: 540;
   --d-sidebar-link-color: color-mix(in srgb, var(--primary) 78%, var(--vn-dim));
-  --d-sidebar-link-icon-color: var(--vn-dim);
+  --d-sidebar-link-icon-color: var(--vn-nav-icon);
+  --d-button-default-icon-color: var(--d-sidebar-link-icon-color);
+  --d-button-transparent-icon-color: var(--d-sidebar-link-icon-color);
   --d-sidebar-link-badge-color: var(--vn-dim);
   --d-sidebar-prefix-background: var(--vn-soft);
   --d-sidebar-suffix-color: var(--vn-accent);
@@ -186,6 +208,65 @@
   }
 }
 
+// Below the desktop sidebar breakpoint core switches to a slide-in menu.
+// Keep the same single column, and let long menus scroll above the footer.
+.desktop-view .hamburger-panel .menu-panel.slide-in {
+  --d-sidebar-row-height: 2.5rem;
+  max-width: 100vw;
+
+  .sidebar-hamburger-dropdown {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .sidebar-sections {
+    flex: 1 0 auto;
+  }
+
+  .sidebar-section-wrapper.sidebar-section .sidebar-section-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar__panel-switch-button {
+    justify-content: flex-start;
+    gap: var(--d-sidebar-section-link-prefix-margin-right);
+    background: transparent;
+    padding-inline: var(--d-sidebar-row-horizontal-padding);
+    border-radius: 0.72rem;
+    min-height: var(--d-sidebar-row-height);
+    margin: 0.5rem 0;
+    border: 0;
+    font-size: 0.94rem;
+    color: var(--d-sidebar-link-color);
+
+    .d-icon {
+      width: var(--d-sidebar-section-link-prefix-width);
+      margin: 0;
+      color: var(--vn-nav-icon);
+    }
+
+    &:hover {
+      background: var(--vn-hover);
+    }
+  }
+
+  .sidebar-footer-wrapper {
+    margin-block-start: 0;
+
+    .sidebar-footer-container {
+      background: transparent;
+      padding-block: 0.5rem;
+    }
+
+    .sidebar-footer-actions {
+      width: 100%;
+      justify-content: space-around;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .d-header .header-sidebar-toggle button,
   .d-header .d-header-icons .icon,
@@ -262,7 +343,7 @@
   }
 
   .sidebar-search__icon.btn {
-    color: var(--vn-dim);
+    color: var(--d-sidebar-link-icon-color);
     background: transparent;
     font-size: 0.9rem;
   }

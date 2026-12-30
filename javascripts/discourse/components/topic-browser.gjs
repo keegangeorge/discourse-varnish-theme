@@ -2,7 +2,6 @@ import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { trackedMap } from "@ember/reactive/collections";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel, later, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -12,7 +11,6 @@ import { themePrefix } from "virtual:theme";
 import TopicLink from "discourse/components/topic-list/topic-link";
 import TopicStatus from "discourse/components/topic-status";
 import bodyClass from "discourse/helpers/body-class";
-import hideApplicationSidebar from "discourse/helpers/hide-application-sidebar";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import { connectorsFor } from "discourse/lib/plugin-connectors";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
@@ -24,7 +22,7 @@ import FeedNavigation from "./feed-navigation.gjs";
 import NewFeedDismiss from "./new-feed-dismiss.gjs";
 import PaneResizer from "./pane-resizer.gjs";
 import { FeedMethods, FeedNotices } from "./personalized-feed.gjs";
-import Controls from "./reading-controls.gjs";
+import { TopicDetails } from "./reading-controls.gjs";
 
 // Let the reader move to the next topic before closing the gap. Cancelling
 // on teardown also covers switching feeds and replies arriving mid-delay.
@@ -135,29 +133,19 @@ export default class TopicBrowser extends Component {
     return this.gists?.currentPreference === "table-ai";
   }
 
-  // Never remove records from the discovery model. Core reuses it for the
-  // regular table, pagination and back navigation.
-  @cached
-  get newFeed() {
-    const { list } = this.args.reader;
-    if (list?.filter?.split("/").at(-1) === "new") {
-      return { retired: trackedMap() };
-    }
-  }
-
   @cached
   get rows() {
     const { reader } = this.args;
     const id = reader.topic?.id;
-    if (this.newFeed) {
+    if (reader.newFeed) {
       // Discourse updates individual tracking records in place.
       this.topicTrackingState.get("messageCount");
     }
     return reader.visibleTopics.flatMap((item) => {
       const current = item.id === id;
-      const read = this.newFeed && this.readThrough(item);
+      const read = reader.newFeed && this.readThrough(item);
       const readThrough = !current && read;
-      if (readThrough && this.newFeed.retired.get(item.id) === readThrough) {
+      if (readThrough && reader.newFeed.retired.get(item.id) === readThrough) {
         return [];
       }
       return [
@@ -245,16 +233,13 @@ export default class TopicBrowser extends Component {
   <template>
     {{#if @reader.wide.matches}}
       {{#if (or @reader.showHome @reader.available)}}
-        {{#if (eq @reader.mode "focus")}}
-          {{hideApplicationSidebar}}
-          {{bodyClass "vn-focus"}}
-        {{else if (eq @reader.mode "split")}}
+        {{#if (eq @reader.mode "split")}}
           {{bodyClass "vn-split"}}
           {{#if @reader.showHome}}{{bodyClass "vn-home"}}{{/if}}
           <nav
             aria-label={{i18n (themePrefix "varnish.topics")}}
             class="vn-browser"
-            data-new-feed={{if this.newFeed "true"}}
+            data-new-feed={{if @reader.newFeed "true"}}
             {{didInsert this.start}}
           >
             <div class="vn-browser__heading">
@@ -265,7 +250,7 @@ export default class TopicBrowser extends Component {
                   @reader.sourceCategory.name
                   (i18n (themePrefix "varnish.topics"))
                 }}</a>
-              <Controls @reader={{@reader}} />
+              {{#if @reader.topic}}<TopicDetails @reader={{@reader}} />{{/if}}
               {{#if this.canCreate}}
                 <button
                   title={{i18n (themePrefix "varnish.new")}}
@@ -315,7 +300,7 @@ export default class TopicBrowser extends Component {
             <div
               aria-busy={{@reader.loading}}
               class="vn-browser__rows"
-              {{retireRead this.newFeed.retired this.rows}}
+              {{retireRead @reader.newFeed.retired this.rows}}
             >
               {{#if (and this.feed @reader.showHome this.feed.hasTopics)}}
                 <FeedNotices @feed={{this.feed}} />
@@ -404,7 +389,7 @@ export default class TopicBrowser extends Component {
             {{#if
               (and
                 this.currentUser
-                this.newFeed
+                @reader.newFeed
                 this.rows.length
                 (not @reader.query)
               )
