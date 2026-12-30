@@ -105,12 +105,41 @@ $feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, 
       margin: 0;
     }
 
-    .select-kit {
+    // Keep the parent on its own row, with Subcategories and Tags below.
+    &.--has-subcategory > li:has(.category-breadcrumb__category-selector) {
+      flex-basis: 100%;
+    }
+
+    > li:has(.category-breadcrumb__subcategory-selector) {
+      flex-basis: 8.75rem;
+    }
+
+    :is(.combo-box-header, .d-select__trigger) {
+      .badge-category__wrapper,
+      .badge-category,
+      .d-select__value,
+      .d-select__placeholder {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .badge-category__name,
+      .selected-name .name,
+      .d-select__placeholder {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .select-kit,
+    .d-select__trigger {
+      min-width: 0;
       max-width: 100%;
       width: 100%;
     }
 
-    .combo-box-header {
+    .combo-box-header,
+    .d-select__trigger {
       background: var(--vn-raised);
       border-color: var(--vn-line);
       min-height: 2.25rem;
@@ -169,6 +198,15 @@ $feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, 
   }
 }
 
+// Only replace plain boxes when the split landing page actually renders
+// those children. Leave featured topics and other header outlets intact.
+.list-container:has(.vn-subcategories) #header-list-area {
+  .category-boxes,
+  .category-boxes ~ .load-more-sentinel {
+    display: none;
+  }
+}
+
 .vn-welcome:has(.vn-suggestions) {
   padding-block-start: clamp(1.5rem, 7vh, 6rem);
 }
@@ -196,7 +234,16 @@ $feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, 
     border-block-end: 1px solid var(--vn-line);
     font-size: 0.94rem;
 
-    > span:last-child {
+    &.muted .badge-category__name {
+      color: var(--vn-dim);
+    }
+
+    .badge-category__name {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .vn-suggestions__count {
       margin-inline-start: auto;
       color: var(--vn-dim);
       font-size: 0.84rem;

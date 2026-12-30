@@ -3,8 +3,11 @@ import Sections from "discourse/components/sidebar/sections";
 import SwitchPanelButtons from "discourse/components/sidebar/switch-panel-buttons";
 import WelcomeBanner from "discourse/components/welcome-banner";
 import bodyClass from "discourse/helpers/body-class";
+import { hasGrandchildren } from "discourse/helpers/category-list-subcategories";
 import { apiInitializer } from "discourse/lib/api";
+import { MAX_UNOPTIMIZED_CATEGORIES } from "discourse/lib/constants";
 import NavItem from "discourse/models/nav-item";
+import DLoadMore from "discourse/ui-kit/d-load-more";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -17,6 +20,33 @@ import Controls, { TopicDetails } from "../components/reading-controls.gjs";
 import ReplyDock from "../components/reply-dock.gjs";
 import TopicBrowser from "../components/topic-browser.gjs";
 import Reader from "../lib/reader.js";
+
+// Match CategoriesDisplay so paginated sites keep loading at the end of
+// the visible links rather than above the welcome banner.
+function canLoadMore(site, list) {
+  return (
+    list.loadMore &&
+    (site.lazy_load_categories ||
+      site.categories.length > MAX_UNOPTIMIZED_CATEGORIES)
+  );
+}
+
+const CategorySuggestions = <template>
+  <div class="vn-suggestions" ...attributes>
+    {{#each @categories key="id" as |category|}}
+      <a
+        class={{if category.isMuted "muted"}}
+        href={{category.url}}
+        title={{unless category.isMuted category.description_text}}
+      >
+        {{dCategoryBadge category hideParent=true}}
+        {{#unless category.isMuted}}
+          <span class="vn-suggestions__count">{{category.topic_count}}</span>
+        {{/unless}}
+      </a>
+    {{/each}}
+  </div>
+</template>;
 
 export default apiInitializer((api) => {
   // The new tag picker expects plain text but some sites supply cooked
@@ -213,28 +243,44 @@ export default apiInitializer((api) => {
             {{else if (not @outletArgs.category)}}
               <h1>{{siteSettings.title}}</h1>
             {{/if}}
-            {{#if reader.currentTopicList.topics.length}}
-              {{#if (and (not @outletArgs.category) reader.suggestions.length)}}
-                <div class="vn-suggestions">
-                  {{#each reader.suggestions key="id" as |category|}}
-                    <a href={{category.url}}>{{dCategoryBadge
-                        category
-                        hideParent=true
-                      }}<span>{{category.topic_count}}</span></a>
-                  {{/each}}
-                </div>
-                <a
-                  class="vn-all-categories"
-                  href={{reader.categoriesUrl}}
-                >{{i18n (themePrefix "varnish.all_categories")}}</a>
-              {{else}}
-                <p class="vn-welcome__hint">{{i18n
-                    (themePrefix "varnish.choose_topic")
-                  }}</p>
+            {{#let @outletArgs.model.subcategoryList as |children|}}
+              {{#if
+                (and
+                  (eq @outletArgs.category.subcategory_list_style "boxes")
+                  children.content.length
+                  (not (hasGrandchildren children.content page="category"))
+                )
+              }}
+                <CategorySuggestions
+                  class="vn-subcategories"
+                  @categories={{children.content}}
+                />
+                {{#if (canLoadMore site children)}}
+                  <DLoadMore
+                    @action={{children.loadMore}}
+                    @enabled={{not children.fetchedLastPage}}
+                    @isLoading={{children.isLoading}}
+                  />
+                {{/if}}
+              {{else if reader.currentTopicList.topics.length}}
+                {{#if
+                  (and (not @outletArgs.category) reader.suggestions.length)
+                }}
+                  <CategorySuggestions @categories={{reader.suggestions}} />
+                  <a
+                    class="vn-all-categories"
+                    href={{reader.categoriesUrl}}
+                  >{{i18n (themePrefix "varnish.all_categories")}}</a>
+                {{else}}
+                  <p class="vn-welcome__hint">{{i18n
+                      (themePrefix "varnish.choose_topic")
+                    }}</p>
+                {{/if}}
               {{/if}}
-            {{else}}
+            {{/let}}
+            {{#unless reader.currentTopicList.topics.length}}
               {{yield}}
-            {{/if}}
+            {{/unless}}
           </section>
         {{else}}
           {{yield}}

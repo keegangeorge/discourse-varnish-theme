@@ -388,9 +388,7 @@
       }
 
       > a {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        text-wrap: pretty;
         margin-inline-end: auto;
         font-size: 1.15rem;
         color: var(--primary);
