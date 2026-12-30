@@ -508,6 +508,59 @@ async function checkPersonalized(page, base) {
   console.log("Personalized feed navigation, ranking and return passed");
 }
 
+async function checkBrowser(page, base, staff = false) {
+  page.setDefaultTimeout(8000);
+  await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
+  const sort = async (column) => {
+    await page.locator(".vn-sort-trigger").click();
+    await page.locator(`.vn-sort-option[data-order="${column}"]`).click();
+  };
+  const toggle = page.locator(".vn-bulk-toggle");
+  await page.locator(".vn-row a.title").first().waitFor();
+  if (!staff) {
+    assert.equal(await toggle.count(), 0);
+  }
+  await sort("posts");
+  await page.waitForURL((url) => url.searchParams.get("order") === "posts");
+  await sort("posts");
+  await page.waitForURL((url) => url.searchParams.get("ascending") === "true");
+  await sort("default");
+  await page.waitForURL(`${base}/latest`);
+  if (staff) {
+    // Exercise the real menu but never execute a moderation action.
+    await toggle.click();
+    const checks = page.locator(".vn-row__check input");
+    await checks.first().click();
+    await checks.nth(2).click({ modifiers: ["Shift"] });
+    assert.equal(await page.locator(".vn-row input:checked").count(), 3);
+    await page
+      .locator(".vn-selection .bulk-select-topics-dropdown-trigger")
+      .click();
+    await page.locator(".dropdown-menu .update-notifications").click();
+    await page.locator(".d-modal .notification-level-radio").first().waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(".d-modal").waitFor({ state: "hidden" });
+    await page.locator(".vn-clear").click();
+    await page.locator(".vn-select-all").click();
+    assert.equal(
+      await page.locator(".vn-row input:checked").count(),
+      await checks.count()
+    );
+    await toggle.click();
+  }
+  await page.locator(".vn-row a.title").first().click();
+  await page.locator(".vn-row[aria-current]").waitFor();
+  const topic = await page
+    .locator(".vn-row[aria-current] .title")
+    .getAttribute("data-topic-id");
+  await sort("created");
+  await page.locator('.vn-browser__heading a[href*="order=created"]').waitFor();
+  assert.ok(new URL(page.url()).pathname.split("/").includes(topic));
+  console.log(
+    `Split list sorting and ${staff ? "bulk selection" : "guest permissions"} passed`
+  );
+}
+
 // Optional: use a test member with new replies. Intercept the
 // bulk action so the test never dismisses the member's actual feed.
 async function checkNew(page, base) {
@@ -628,6 +681,17 @@ async function run() {
     };
     const base = process.env.VARNISH_URL.replace(/\/$/, "");
     await check(await browser.newPage(options), base);
+    const guest = await browser.newPage(options);
+    await checkBrowser(guest, base);
+    await guest.close();
+    if (process.env.VARNISH_STAFF_STATE) {
+      const staff = await browser.newPage({
+        ...options,
+        storageState: process.env.VARNISH_STAFF_STATE,
+      });
+      await checkBrowser(staff, base, true);
+      await staff.close();
+    }
     if (process.env.VARNISH_CHAT_STATE) {
       const member = await browser.newPage({
         ...options,
