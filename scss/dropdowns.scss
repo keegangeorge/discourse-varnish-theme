@@ -6,6 +6,12 @@
   );
 }
 
+// The rounded header paints the field. A second background on its wrapper
+// leaves square corners behind user, group and tag pickers on raised surfaces.
+.select-kit.multi-select {
+  background-color: transparent;
+}
+
 // Keep placement, scrolling and sheet backdrops with core. Only the inner
 // surface gets a frame, including when a picker is portalled out of a modal.
 .fk-d-menu > .fk-d-menu__inner-content,
