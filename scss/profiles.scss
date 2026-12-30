@@ -266,8 +266,10 @@
       color: var(--vn-dim);
       font-weight: 510;
 
-      &::after {
-        content: none;
+      @media (forced-colors: none) {
+        &::after {
+          content: none;
+        }
       }
 
       .d-icon {

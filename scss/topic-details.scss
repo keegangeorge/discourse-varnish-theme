@@ -212,7 +212,7 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
         border-radius: 999px;
         border-color: transparent;
         background: var(--vn-soft);
-        color: var(--vn-accent);
+        color: color-mix(in srgb, var(--vn-accent) 90%, var(--primary));
         padding: 0.375rem 0.625rem;
 
         &:has(.avatar) {
@@ -221,6 +221,7 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
       }
 
       &:is([open], :hover, :focus-within) .select-kit-header {
+        color: var(--primary);
         background: color-mix(in srgb, var(--vn-accent) 17%, transparent);
       }
 
