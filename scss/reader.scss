@@ -72,6 +72,12 @@
 
 // The forum rail lives in the main sidebar or a slot beside a secondary panel.
 @mixin vn-collapsed-rail {
+  // A classic scrollbar narrows the highlight without moving the icon.
+  .sidebar-sections {
+    --scrollbarWidth: 0px;
+    scrollbar-width: none;
+  }
+
   .sidebar-section-header-wrapper,
   .sidebar-section-link-content-text,
   .sidebar-section-link-suffix,
