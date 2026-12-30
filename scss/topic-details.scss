@@ -169,6 +169,7 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
     gap: 0.5rem;
 
     &__actions:not(:empty) {
+      align-items: center;
       box-sizing: border-box;
       gap: 0.125rem;
       min-width: 0;
@@ -202,6 +203,36 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
         .d-icon {
           color: var(--vn-accent);
         }
+      }
+    }
+
+    .topic-footer-dropdown.reassign {
+      .select-kit-header {
+        font-size: 0.875rem;
+        border-radius: 999px;
+        border-color: transparent;
+        background: var(--vn-soft);
+        color: color-mix(in srgb, var(--vn-accent) 90%, var(--primary));
+        padding: 0.375rem 0.625rem;
+
+        &:has(.avatar) {
+          padding-inline-start: 0.375rem;
+        }
+      }
+
+      &:is([open], :hover, :focus-within) .select-kit-header {
+        color: var(--primary);
+        background: color-mix(in srgb, var(--vn-accent) 17%, transparent);
+      }
+
+      .select-kit-header .name::after {
+        content: "";
+        width: 0.375rem;
+        height: 0.375rem;
+        border: solid currentcolor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: translateY(-0.1em) rotate(45deg);
+        margin-inline-start: 0.25rem;
       }
     }
 
@@ -244,6 +275,94 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
   }
 }
 
+// Keep the accessible button names when the row only has room for icons.
+@mixin vn-footer-icon($size: 2.5rem) {
+  min-width: $size;
+
+  .d-button-label {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .d-icon {
+    margin: 0;
+  }
+}
+
+// A full topic column fits seven actions with tighter padding. Longer
+// toolbars and narrow reading panes switch to icons sooner.
+#topic-footer-buttons .topic-footer-main-buttons__actions {
+  &:has(> :nth-child(7)) {
+    gap: 0;
+
+    .btn-default.topic-footer-button {
+      padding-inline: 0.375rem;
+      min-width: 2.125rem;
+    }
+  }
+
+  &:has(> :nth-child(8)) .btn-icon-text:has(.d-icon) {
+    @include vn-footer-icon;
+  }
+
+  @container (width < 48rem) {
+    &:has(> :nth-child(7)) .btn-icon-text:has(.d-icon) {
+      @include vn-footer-icon;
+    }
+  }
+
+  @container (width < 43rem) {
+    .btn-icon-text:has(.d-icon) {
+      @include vn-footer-icon;
+    }
+  }
+}
+
+#topic-footer-buttons
+  .topic-footer-main-buttons:has(
+    .reassign,
+    .topic-footer-main-buttons__actions > :nth-child(7)
+  ) {
+  @container (width < 32rem) {
+    .topic-footer-main-buttons__actions .btn.topic-footer-button {
+      min-width: 2.125rem;
+    }
+
+    // Group assignments have no avatar, so keep their text label.
+    .reassign .select-kit-header .avatar ~ .unassign-label {
+      display: none;
+    }
+  }
+
+  @container (24rem <= width < 32rem) {
+    .btn.create:has(.d-icon) {
+      @include vn-footer-icon(2.75rem);
+      padding-inline: 0.625rem;
+    }
+  }
+
+  // Give Reply its own row instead of stranding a single plugin action.
+  @container (width < 24rem) {
+    flex-direction: column;
+    align-items: stretch;
+
+    .topic-footer-main-buttons__actions:not(:empty) {
+      justify-content: space-evenly;
+
+      .btn.topic-footer-button {
+        min-width: 1.875rem;
+      }
+    }
+
+    .btn.create {
+      align-self: stretch;
+    }
+  }
+}
+
 @container (width < 23rem) {
   #topic-footer-buttons .topic-footer-main-buttons {
     gap: 0.25rem;
@@ -260,26 +379,6 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
     .btn-default.topic-footer-button {
       padding-inline: 0.4375rem;
       min-width: 2.25rem;
-    }
-  }
-}
-
-@container (width < 43rem) {
-  #topic-footer-buttons
-    .topic-footer-main-buttons__actions
-    .btn-icon-text:has(.d-icon) {
-    min-width: 2.5rem;
-
-    .d-button-label {
-      position: absolute;
-      clip-path: inset(50%);
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-    }
-
-    .d-icon {
-      margin: 0;
     }
   }
 }

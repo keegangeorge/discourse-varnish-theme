@@ -251,3 +251,40 @@
     }
   }
 }
+
+// Keep the primary profile tabs distinct from the scrollable activity filters.
+.user-activity-page .user-main .user-navigation-secondary {
+  border: 0;
+  margin-block: 0.875rem;
+
+  .nav-pills {
+    gap: 0.25rem;
+    justify-content: flex-start;
+
+    > li > a {
+      border-radius: 999px;
+      color: var(--vn-dim);
+      font-weight: 510;
+
+      @media (forced-colors: none) {
+        &::after {
+          content: none;
+        }
+      }
+
+      .d-icon {
+        color: inherit;
+      }
+
+      &:is(:hover, :focus-visible) {
+        background: var(--vn-hover);
+        color: var(--primary);
+      }
+
+      &.active {
+        color: var(--vn-accent);
+        background: var(--vn-soft);
+      }
+    }
+  }
+}

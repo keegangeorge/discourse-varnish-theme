@@ -5,25 +5,6 @@ body.vn-home:has(.vn-browser[data-selecting])
   display: none;
 }
 
-.vn-browser__heading {
-  .vn-sort-trigger.btn {
-    display: grid;
-    place-items: center;
-  }
-
-  :is(.vn-sort-trigger, .vn-bulk-toggle):is(
-    .is-sorted,
-    [aria-expanded="true"],
-    [aria-pressed="true"]
-  ) {
-    background: var(--vn-soft);
-
-    .d-icon {
-      color: var(--vn-accent);
-    }
-  }
-}
-
 .dropdown-menu .vn-sort-option.btn {
   justify-content: space-between;
   min-width: 10rem;

@@ -224,7 +224,22 @@ async function check(page, base) {
   const exitFocus = page.locator(".vn-controls button:has(.d-icon-compress)");
   const feedUrl = page.url();
   assert.equal(await selectLayout(page, "expand"), 1);
-  await visible("body.vn-focus .topic-list-item");
+  await visible("body.vn-focus #list-area .topic-list-item");
+  const firstCell = page.locator("#list-area .topic-list-item > td").first();
+  assert(
+    await firstCell.evaluate((cell) => {
+      const avatar = cell.querySelector(".vn-starter .avatar");
+      const row = cell.getBoundingClientRect();
+      const icon = avatar?.getBoundingClientRect();
+      return (
+        parseFloat(getComputedStyle(cell).borderStartStartRadius) > 0 &&
+        (!icon ||
+          !icon.width ||
+          (icon.left >= row.left && icon.right <= row.right))
+      );
+    }),
+    "The main topic list keeps starter avatars inside rounded rows"
+  );
   await visible("#navigation-bar .nav-item_latest");
   assert.equal(page.url(), feedUrl);
   assert.equal(

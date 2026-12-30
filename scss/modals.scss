@@ -146,3 +146,29 @@
     backdrop-filter: none;
   }
 }
+
+// The emoji trigger and description share a single field and focus ring.
+.modal-user-status .user-status-picker-wrap .user-status-picker {
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  background: var(--d-input-bg-color);
+  border: var(--d-input-border);
+  border-radius: var(--d-input-border-radius);
+
+  &:focus-within {
+    border-color: var(--vn-accent);
+    outline: 1px solid var(--vn-accent);
+  }
+
+  .user-status-description {
+    min-width: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .emoji-picker-trigger {
+    flex-shrink: 0;
+    border-radius: 50%;
+  }
+}
