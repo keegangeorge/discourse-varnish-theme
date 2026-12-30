@@ -8,9 +8,13 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import { themePrefix } from "virtual:theme";
+import BulkSelectTopicsDropdown from "discourse/components/bulk-select-topics-dropdown";
 import TopicLink from "discourse/components/topic-list/topic-link";
 import TopicStatus from "discourse/components/topic-status";
 import bodyClass from "discourse/helpers/body-class";
+import BulkSelectHelper from "discourse/lib/bulk-select-helper";
+import { resetCachedTopicList } from "discourse/lib/cached-topic-list";
+import { filterTypeForMode } from "discourse/lib/filter-mode";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import { connectorsFor } from "discourse/lib/plugin-connectors";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
@@ -18,6 +22,7 @@ import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import BrowserSort from "./browser-sort.gjs";
 import FeedNavigation from "./feed-navigation.gjs";
 import NewFeedDismiss from "./new-feed-dismiss.gjs";
 import PaneResizer from "./pane-resizer.gjs";
@@ -79,14 +84,76 @@ const observeRecommendation = modifier((element, [tracker, topic]) => {
 export default class TopicBrowser extends Component {
   @service currentUser;
   @service composer;
+  @service router;
+  @service session;
   @service site;
   @service topicTrackingState;
+
+  // Mark Unread and Dismiss Read send one request, subject to
+  // TopicsController::MAX_BULK_TOPIC_IDS. Modal actions batch their IDs.
+  bulkLimit = 1000;
 
   get feed() {
     const { reader } = this.args;
     if (reader.browserList?.filter === "personalized") {
       return getOwner(this).lookup("controller:personalized");
     }
+  }
+
+  get filterType() {
+    return filterTypeForMode(this.args.reader.browserList?.filter);
+  }
+
+  get canSort() {
+    return ["latest", "new", "unread", "unseen", "hot", "top"].includes(
+      this.filterType
+    );
+  }
+
+  // Use a separate helper for the split list: core tears down its table when
+  // a topic opens. Never carry selected topics over to a different list.
+  @cached
+  get bulk() {
+    if (
+      this.currentUser &&
+      !this.site.isReadOnly &&
+      this.canSort &&
+      (this.currentUser.canManageTopic ||
+        ["new", "unread"].includes(this.filterType))
+    ) {
+      return new BulkSelectHelper(this);
+    }
+  }
+
+  get selecting() {
+    return this.bulk?.bulkSelectEnabled;
+  }
+
+  get overLimit() {
+    return this.bulk?.selected.length > this.bulkLimit;
+  }
+
+  get excludedActions() {
+    const excluded = ["dismiss-new", "dismiss-unread"];
+    if (this.overLimit) {
+      excluded.push("defer");
+    }
+    return excluded;
+  }
+
+  get canDismiss() {
+    const { reader } = this.args;
+    if (!this.currentUser || !this.rows.length) {
+      return false;
+    }
+    if (this.selecting) {
+      return (
+        this.bulk.selected.length &&
+        (this.filterType === "new" ||
+          (this.filterType === "unread" && !this.overLimit))
+      );
+    }
+    return reader.newFeed && !reader.query;
   }
 
   get emptyFeed() {
@@ -141,6 +208,7 @@ export default class TopicBrowser extends Component {
       // Discourse updates individual tracking records in place.
       this.topicTrackingState.get("messageCount");
     }
+    const selected = this.selecting && new Set(this.bulk.selected);
     return reader.visibleTopics.flatMap((item) => {
       const current = item.id === id;
       const read = reader.newFeed && this.readThrough(item);
@@ -152,6 +220,7 @@ export default class TopicBrowser extends Component {
         {
           item,
           current,
+          selected: selected && selected.has(item),
           readThrough,
           unread: read ? 0 : item.unread_posts,
           // Keep subcategory badges when viewing a parent category.
@@ -171,6 +240,51 @@ export default class TopicBrowser extends Component {
       this.currentUser?.can_create_topic &&
       !this.site.isReadOnly
     );
+  }
+
+  @action
+  selectAll() {
+    this.bulk.clear();
+    this.bulk.setTopics(this.rows.map((row) => row.item));
+  }
+
+  @action
+  clearAll() {
+    this.bulk.clear();
+  }
+
+  @action
+  toggleRow(item, event) {
+    const { bulk, rows } = this;
+    const index = rows.findIndex((row) => row.item === item);
+    const last = rows.findIndex(
+      (row) => row.item.id === bulk.lastCheckedElementId
+    );
+    const from = event.shiftKey && last >= 0 ? last : index;
+    const selected = new Set(bulk.selected);
+    for (const row of rows.slice(
+      Math.min(from, index),
+      Math.max(from, index) + 1
+    )) {
+      if (event.target.checked) {
+        selected.add(row.item);
+      } else {
+        selected.delete(row.item);
+      }
+    }
+    bulk.setTopics([...selected]);
+    bulk.lastCheckedElementId = item.id;
+  }
+
+  @action
+  async refreshList() {
+    resetCachedTopicList(this.session);
+    const { reader } = this.args;
+    if (reader.topic) {
+      const { order, ascending } = reader.list.params || {};
+      return reader.reloadList(order, ascending === "true");
+    }
+    return this.router.refresh();
   }
 
   readThrough(item) {
@@ -240,6 +354,7 @@ export default class TopicBrowser extends Component {
             aria-label={{i18n (themePrefix "varnish.topics")}}
             class="vn-browser"
             data-new-feed={{if @reader.newFeed "true"}}
+            data-selecting={{if this.selecting "true"}}
             {{didInsert this.start}}
           >
             <div class="vn-browser__heading">
@@ -250,6 +365,20 @@ export default class TopicBrowser extends Component {
                   @reader.sourceCategory.name
                   (i18n (themePrefix "varnish.topics"))
                 }}</a>
+              {{#if
+                (and this.canSort (not this.selecting) (not @reader.loading))
+              }}
+                <BrowserSort @reader={{@reader}} />
+              {{/if}}
+              {{#if (and this.bulk (or this.selecting this.rows.length))}}
+                <button
+                  aria-pressed={{if this.selecting "true" "false"}}
+                  class="vn-bulk-toggle {{if @reader.showHome 'bulk-select'}}"
+                  title={{i18n "topics.bulk.toggle"}}
+                  type="button"
+                  {{on "click" this.bulk.toggleBulkSelect}}
+                >{{dIcon "list-check"}}</button>
+              {{/if}}
               {{#if @reader.topic}}<TopicDetails @reader={{@reader}} />{{/if}}
               {{#if this.canCreate}}
                 <button
@@ -285,7 +414,54 @@ export default class TopicBrowser extends Component {
                     }}</span></button>
               </div>
             {{/if}}
-            {{#unless this.emptyFeed}}
+            {{#if this.selecting}}
+              <div class="vn-selection">
+                {{#if this.bulk.selected.length}}
+                  <button
+                    class="vn-clear"
+                    type="button"
+                    {{on "click" this.clearAll}}
+                  >{{i18n "topics.bulk.clear_all"}}</button>
+                {{else}}
+                  <button
+                    class="vn-select-all"
+                    type="button"
+                    {{on "click" this.selectAll}}
+                  >{{i18n "topics.bulk.select_all"}}</button>
+                {{/if}}
+                <span role="status">{{i18n
+                    "topics.bulk.selected_count"
+                    count=this.bulk.selected.length
+                  }}</span>
+                {{#if
+                  (and
+                    this.currentUser.canManageTopic
+                    this.bulk.selected.length
+                    (not @reader.loading)
+                  )
+                }}
+                  <BulkSelectTopicsDropdown
+                    @afterBulkActionComplete={{this.refreshList}}
+                    @bulkSelectHelper={{this.bulk}}
+                    @excludedButtonIds={{this.excludedActions}}
+                  />
+                {{/if}}
+                {{#if
+                  (and
+                    this.overLimit
+                    (or
+                      this.currentUser.canManageTopic
+                      (eq this.filterType "unread")
+                    )
+                  )
+                }}
+                  <span role="status">{{i18n
+                      (themePrefix "varnish.bulk_limit")
+                      limit=this.bulkLimit
+                    }}</span>
+                {{/if}}
+              </div>
+            {{else if (not this.emptyFeed)}}
               <label class="vn-search">
                 {{dIcon "magnifying-glass"}}
                 <input
@@ -296,11 +472,14 @@ export default class TopicBrowser extends Component {
                   {{on "input" this.filter}}
                 />
               </label>
-            {{/unless}}
+            {{/if}}
             <div
               aria-busy={{@reader.loading}}
               class="vn-browser__rows"
-              {{retireRead @reader.newFeed.retired this.rows}}
+              {{retireRead
+                (unless this.selecting @reader.newFeed.retired)
+                this.rows
+              }}
             >
               {{#if (and this.feed @reader.showHome this.feed.hasTopics)}}
                 <FeedNotices @feed={{this.feed}} />
@@ -308,12 +487,25 @@ export default class TopicBrowser extends Component {
               {{#each this.rows key="item.id" as |row|}}
                 <div
                   aria-current={{if row.current "page"}}
-                  class="vn-row {{if this.feedReasons 'topic-list-item'}}"
+                  class="vn-row
+                    {{if this.selecting 'is-selectable'}}
+                    {{if row.selected 'is-selected'}}
+                    {{if this.feedReasons 'topic-list-item'}}"
                   {{observeRecommendation
                     (unless this.feedReasons this.feed.personalizedFeedTracker)
                     row.item
                   }}
                 >
+                  {{#if this.selecting}}
+                    <label class="vn-row__check">
+                      <input
+                        aria-label={{row.item.title}}
+                        checked={{row.selected}}
+                        type="checkbox"
+                        {{on "click" (fn this.toggleRow row.item)}}
+                      />
+                    </label>
+                  {{/if}}
                   <div class="vn-row__meta">
                     {{#if row.author}}
                       <span class="vn-row__author">
@@ -347,19 +539,23 @@ export default class TopicBrowser extends Component {
                       <this.feedReasons @outletArgs={{hash topic=row.item}} />
                     {{/if}}
                   </div>
-                  <TopicLink
-                    @topic={{row.item}}
-                    {{on
-                      "click"
-                      (fn this.trackFeedClick row.item)
-                      capture=true
-                    }}
-                    {{on
-                      "auxclick"
-                      (fn this.trackFeedClick row.item)
-                      capture=true
-                    }}
-                  />
+                  {{#if this.selecting}}
+                    <span class="title">{{trustHTML row.item.fancyTitle}}</span>
+                  {{else}}
+                    <TopicLink
+                      @topic={{row.item}}
+                      {{on
+                        "click"
+                        (fn this.trackFeedClick row.item)
+                        capture=true
+                      }}
+                      {{on
+                        "auxclick"
+                        (fn this.trackFeedClick row.item)
+                        capture=true
+                      }}
+                    />
+                  {{/if}}
                   {{#if this.expanded}}
                     {{#if row.item.ai_topic_gist}}
                       <div class="vn-row__gist">{{row.item.ai_topic_gist}}</div>
@@ -386,15 +582,12 @@ export default class TopicBrowser extends Component {
                   }}</button>
               {{/if}}
             </div>
-            {{#if
-              (and
-                this.currentUser
-                @reader.newFeed
-                this.rows.length
-                (not @reader.query)
-              )
-            }}
-              <NewFeedDismiss @reader={{@reader}} />
+            {{#if this.canDismiss}}
+              <NewFeedDismiss
+                @reader={{@reader}}
+                @selected={{this.bulk.selected}}
+                @unread={{eq this.filterType "unread"}}
+              />
             {{/if}}
             <PaneResizer @pane="topics" @reader={{@reader}} />
           </nav>

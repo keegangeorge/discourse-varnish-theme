@@ -10,6 +10,19 @@ import TrackedMediaQuery from "discourse/lib/tracked-media-query";
 import Category from "discourse/models/category";
 import CategoryList from "discourse/models/category-list";
 
+// Keep plugin-specific sort orders on the table that provides their controls.
+export const BROWSER_ORDERS = [
+  "default",
+  "activity",
+  "created",
+  "posts",
+  "views",
+  "likes",
+  "op_likes",
+  "posters",
+  "category",
+];
+
 // One instance per Discourse app. Keep the current topic list in memory.
 export default class Reader {
   @tracked mode;
@@ -28,6 +41,7 @@ export default class Reader {
   #lastTopicId;
   #cancelLayout;
   #requestedCategories = false;
+  #retryList;
 
   constructor(api) {
     this.mode =
@@ -66,6 +80,7 @@ export default class Reader {
         this.sourceUrl = getURL(this.router.currentURL);
         this.query = "";
         this.loading = this.failed = false;
+        this.#retryList = undefined;
       }
     });
   }
@@ -204,12 +219,13 @@ export default class Reader {
     if (this.onRoute("personalized")) {
       return this.user?.can_use_personalized_feed;
     }
-    // Leave custom sorting and plugin-specific filters on the native table.
+    // Leave plugin-specific filters on the native table.
     const filter = this.router.currentRoute.attributes?.filterType;
     return (
       ["latest", "new", "unread", "unseen", "hot", "top"].includes(filter) &&
+      (!list.params?.order || BROWSER_ORDERS.includes(list.params.order)) &&
       Object.keys(list.listParams || {}).every((key) =>
-        ["period", "subset", "filter"].includes(key)
+        ["period", "subset", "filter", "order", "ascending"].includes(key)
       )
     );
   }
@@ -488,13 +504,45 @@ export default class Reader {
     this.preferences.set({ key: "layout", value: mode });
   }
 
+  // Fetch the first page in the new order without navigating away from a post.
+  // Keep the source link in sync so returning to the full list uses that order.
+  reloadList(order, ascending) {
+    const params = { ...this.list.params };
+    const url = new URL(this.sourceUrl, window.location.origin);
+    for (const [key, value] of Object.entries({
+      order,
+      ascending: ascending && "true",
+    })) {
+      if (value) {
+        params[key] = value;
+        url.searchParams.set(key, value);
+      } else {
+        delete params[key];
+        url.searchParams.delete(key);
+      }
+    }
+    // Match the order Ember uses when it serializes query parameters.
+    url.searchParams.sort();
+    return this.#load(
+      { filter: this.list.filter, params },
+      url.pathname + url.search
+    );
+  }
+
   @action
-  async load() {
-    if (this.loading) {
+  load() {
+    return this.#load(this.#retryList?.request, this.#retryList?.sourceUrl);
+  }
+
+  async #load(request, sourceUrl) {
+    // A first-page refresh supersedes pagination. The generation check below
+    // keeps the older request from clearing the replacement's loading state.
+    if (this.loading && !request) {
       return;
     }
     const reloadFeed = this.failed && this.list?.filter === "personalized";
     const generation = ++this.#generation;
+    this.#retryList = undefined;
     this.loading = true;
     this.failed = false;
     try {
@@ -506,20 +554,27 @@ export default class Reader {
         } else {
           await this.router.transitionTo("personalized");
         }
-      } else if (this.list) {
+      } else if (this.list && !request) {
         await this.list.loadMore();
       } else {
-        const list = await this.store.findFiltered("topicList", {
-          filter: "latest",
-          params: {},
-        });
+        const list = await this.store.findFiltered(
+          "topicList",
+          request ?? {
+            filter: "latest",
+            params: {},
+          }
+        );
         if (generation === this.#generation) {
           this.list = list;
+          if (sourceUrl) {
+            this.sourceUrl = sourceUrl;
+          }
         }
       }
     } catch {
       if (generation === this.#generation) {
         this.failed = true;
+        this.#retryList = { request, sourceUrl };
       }
     } finally {
       if (generation === this.#generation) {

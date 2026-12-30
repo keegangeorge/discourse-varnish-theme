@@ -1,0 +1,148 @@
+// Style the shared DModal slots. Keep sizing, overflow, transitions, the
+// mobile action header and nested dialog stacking under core's control.
+.d-modal {
+  --vn-modal-inset: clamp(1rem, 4vw, 1.5rem);
+  --vn-modal-radius: 1.25rem;
+  --content-border-color: var(--vn-line);
+  --input-border-color: color-mix(in srgb, var(--primary) 17%, transparent);
+  --d-input-border: 1px solid var(--input-border-color);
+  --d-input-bg-color: var(--vn-page);
+  --d-input-focused-color: var(--vn-accent);
+  --d-hover: var(--vn-hover);
+  --d-selected: var(--vn-soft);
+
+  > .d-modal__container {
+    border-radius: var(--vn-modal-radius);
+    background-color: var(--vn-raised);
+    box-shadow:
+      0 0 0 1px var(--vn-line),
+      0 1px 0 #ffffff14 inset,
+      0 22px 70px -16px light-dark(#11122d47, #000b),
+      var(--vn-shadow);
+
+    @media (width < 40rem) {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+  }
+
+  .d-modal__header:not(.--has-primary-action) {
+    padding: 0.875rem;
+    padding-inline-start: var(--vn-modal-inset);
+    gap: 0.75rem;
+  }
+
+  .d-modal__title-text {
+    font-weight: 620;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+
+    @media (width >= 40rem) {
+      font-size: var(--font-up-2);
+    }
+  }
+
+  .d-modal__subtitle-text {
+    margin-block-start: 0.25rem;
+    color: var(--vn-dim);
+  }
+
+  .d-modal__header .modal-close {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--primary) 5%, transparent);
+
+    .d-icon {
+      color: var(--vn-nav-icon);
+      font-size: var(--font-up-1);
+    }
+
+    &:is(:hover, :focus-visible) {
+      background: var(--vn-soft);
+
+      .d-icon {
+        color: var(--vn-accent);
+      }
+    }
+  }
+
+  .d-modal__body {
+    padding-inline: var(--vn-modal-inset);
+    scrollbar-width: thin;
+    scrollbar-color: var(--vn-line) transparent;
+
+    textarea:not(.d-editor-input) {
+      border-radius: var(--d-input-border-radius);
+    }
+
+    :is(input[type="radio"], input[type="checkbox"]) {
+      accent-color: var(--vn-accent);
+    }
+
+    // Standard radio groups, including the flag and notification dialogs.
+    label.radio:has(> input[type="radio"]) {
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.8rem;
+      cursor: pointer;
+      column-gap: 0.625rem;
+
+      > input[type="radio"] {
+        flex: none;
+        margin-inline: 0;
+      }
+
+      > .description {
+        padding-inline-start: calc(1em + 0.625rem);
+        box-sizing: border-box;
+      }
+
+      &:hover {
+        background-color: var(--vn-hover);
+      }
+
+      &:has(> input:checked) {
+        background-color: var(--vn-soft);
+        box-shadow: inset 0 0 0 1px
+          color-mix(in srgb, var(--vn-accent) 24%, transparent);
+      }
+
+      &:has(> input:focus-visible) {
+        outline: 2px solid var(--vn-accent);
+        outline-offset: -2px;
+      }
+
+      strong {
+        color: var(--primary);
+        font-weight: 580;
+      }
+
+      .description {
+        color: var(--vn-dim);
+        font-size: var(--font-down-1);
+        line-height: var(--line-height-large);
+      }
+    }
+  }
+
+  .d-modal__footer {
+    padding-inline: var(--vn-modal-inset);
+    background-color: color-mix(in srgb, var(--primary) 3%, transparent);
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+
+    > .btn,
+    > .select-kit > .select-kit-header.btn {
+      border-radius: 999px;
+    }
+  }
+}
+
+// DModal places its backdrop after the dialog, outside the scroll region.
+.d-modal + .d-modal__backdrop:not(.--nested) {
+  background-color: color-mix(in srgb, var(--vn-bg) 12%, #0e0e18);
+  backdrop-filter: blur(6px) saturate(85%);
+
+  @media (prefers-reduced-transparency: reduce) {
+    backdrop-filter: none;
+  }
+}
