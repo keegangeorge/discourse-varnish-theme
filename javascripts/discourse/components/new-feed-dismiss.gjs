@@ -18,6 +18,12 @@ import DComboButton from "discourse/ui-kit/d-combo-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import { i18n } from "discourse-i18n";
 
+function feedUrl(path) {
+  const url = new URL(path, window.location.origin);
+  url.searchParams.sort();
+  return url.href;
+}
+
 export default class NewFeedDismiss extends Component {
   @service currentUser;
   @service modal;
@@ -69,11 +75,11 @@ export default class NewFeedDismiss extends Component {
       // Core reads tracked filters from the current route and refreshes that
       // route after dismissal. Restore the original list before calling it.
       if (reader.topic) {
-        await this.router.transitionTo(withoutPrefix(url));
+        await this.router.transitionTo(withoutPrefix(url)).followRedirects();
       }
       if (
         !reader.discovery.onDiscoveryRoute ||
-        getURL(this.router.currentURL) !== url
+        feedUrl(getURL(this.router.currentURL)) !== feedUrl(url)
       ) {
         return;
       }
@@ -96,7 +102,7 @@ export default class NewFeedDismiss extends Component {
           showDismissReadModal(this.modal, {
             selectedCount: selected.length,
             dismissRead: (stopTracking) => {
-              if (getURL(reader.router.currentURL) === url) {
+              if (feedUrl(getURL(reader.router.currentURL)) === feedUrl(url)) {
                 helper.dismissRead(stopTracking ? "topics" : "posts");
               }
             },

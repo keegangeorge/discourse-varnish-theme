@@ -524,7 +524,13 @@ async function checkBrowser(page, base, staff = false) {
   await page.waitForURL((url) => url.searchParams.get("order") === "posts");
   await sort("posts");
   await page.waitForURL((url) => url.searchParams.get("ascending") === "true");
-  await sort("default");
+  await sort("posters");
+  await page.waitForURL((url) => url.searchParams.get("order") === "posters");
+  await page.locator(".vn-sort-trigger").click();
+  await page
+    .locator('.vn-sort-option[data-order="posters"][aria-pressed="true"]')
+    .waitFor();
+  await page.locator('.vn-sort-option[data-order="default"]').click();
   await page.waitForURL(`${base}/latest`);
   if (staff) {
     // Exercise the real menu but never execute a moderation action.
@@ -632,6 +638,17 @@ async function checkNew(page, base) {
   await search.fill("");
   await page.locator(".vn-row a.title").first().click();
   await page.locator(".vn-row[aria-current]").waitFor();
+  // The retained list URL gains a sort key after the subset. Returning to
+  // discovery can reorder those parameters and redirect the transition.
+  await page.locator(".vn-sort-trigger").click();
+  await page.locator('.vn-sort-option[data-order="created"]').click();
+  await page.locator('.vn-browser__heading a[href*="order=created"]').waitFor();
+  const selectedId = await page
+    .locator(".vn-row a.title")
+    .first()
+    .getAttribute("data-topic-id");
+  await page.locator(".vn-bulk-toggle").click();
+  await page.locator(".vn-row__check input").first().click();
   await page.locator(".vn-dismiss .d-combo-button-menu").click();
   const action = page.locator(".dismiss-new-stop-tracking");
   await action.waitFor();
@@ -640,6 +657,7 @@ async function checkNew(page, base) {
     action.click(),
   ]);
   assert.equal(requests.length, 1);
+  assert.equal(requests[0]["topic_ids[]"], selectedId);
   assert.equal(requests[0].dismiss_posts, "true");
   assert.equal(requests[0].untrack, "true");
   assert.equal(requests[0].dismiss_topics, undefined);

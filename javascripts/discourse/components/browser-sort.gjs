@@ -5,6 +5,7 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import { BROWSER_ORDERS } from "../lib/reader.js";
 
 export default class BrowserSort extends Component {
   @service router;
@@ -18,16 +19,14 @@ export default class BrowserSort extends Component {
   }
 
   get choices() {
-    return ["default", "activity", "created", "posts", "views", "likes"].map(
-      (key) => ({
-        key,
-        label:
-          key === "posts"
-            ? i18n("replies")
-            : i18n(`category.sort_options.${key}`),
-        active: key === (this.order || "default"),
-      })
-    );
+    return BROWSER_ORDERS.map((key) => ({
+      key,
+      label:
+        key === "posts"
+          ? i18n("replies")
+          : i18n(`category.sort_options.${key}`),
+      active: key === (this.order || "default"),
+    }));
   }
 
   @action

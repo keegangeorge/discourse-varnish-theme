@@ -89,6 +89,10 @@ export default class TopicBrowser extends Component {
   @service site;
   @service topicTrackingState;
 
+  // Mark Unread and Dismiss Read send one request, subject to
+  // TopicsController::MAX_BULK_TOPIC_IDS. Modal actions batch their IDs.
+  bulkLimit = 1000;
+
   get feed() {
     const { reader } = this.args;
     if (reader.browserList?.filter === "personalized") {
@@ -125,6 +129,18 @@ export default class TopicBrowser extends Component {
     return this.bulk?.bulkSelectEnabled;
   }
 
+  get overLimit() {
+    return this.bulk?.selected.length > this.bulkLimit;
+  }
+
+  get excludedActions() {
+    const excluded = ["dismiss-new", "dismiss-unread"];
+    if (this.overLimit) {
+      excluded.push("defer");
+    }
+    return excluded;
+  }
+
   get canDismiss() {
     const { reader } = this.args;
     if (!this.currentUser || !this.rows.length) {
@@ -132,7 +148,9 @@ export default class TopicBrowser extends Component {
     }
     if (this.selecting) {
       return (
-        this.bulk.selected.length && ["new", "unread"].includes(this.filterType)
+        this.bulk.selected.length &&
+        (this.filterType === "new" ||
+          (this.filterType === "unread" && !this.overLimit))
       );
     }
     return reader.newFeed && !reader.query;
@@ -417,14 +435,30 @@ export default class TopicBrowser extends Component {
                   }}</span>
                 {{#if
                   (and
-                    this.currentUser.canManageTopic this.bulk.selected.length
+                    this.currentUser.canManageTopic
+                    this.bulk.selected.length
+                    (not @reader.loading)
                   )
                 }}
                   <BulkSelectTopicsDropdown
                     @afterBulkActionComplete={{this.refreshList}}
                     @bulkSelectHelper={{this.bulk}}
-                    @excludedButtonIds={{array "dismiss-new" "dismiss-unread"}}
+                    @excludedButtonIds={{this.excludedActions}}
                   />
+                {{/if}}
+                {{#if
+                  (and
+                    this.overLimit
+                    (or
+                      this.currentUser.canManageTopic
+                      (eq this.filterType "unread")
+                    )
+                  )
+                }}
+                  <span role="status">{{i18n
+                      (themePrefix "varnish.bulk_limit")
+                      limit=this.bulkLimit
+                    }}</span>
                 {{/if}}
               </div>
             {{else if (not this.emptyFeed)}}

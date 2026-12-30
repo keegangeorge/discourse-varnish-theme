@@ -10,6 +10,19 @@ import TrackedMediaQuery from "discourse/lib/tracked-media-query";
 import Category from "discourse/models/category";
 import CategoryList from "discourse/models/category-list";
 
+// Keep plugin-specific sort orders on the table that provides their controls.
+export const BROWSER_ORDERS = [
+  "default",
+  "activity",
+  "created",
+  "posts",
+  "views",
+  "likes",
+  "op_likes",
+  "posters",
+  "category",
+];
+
 // One instance per Discourse app. Keep the current topic list in memory.
 export default class Reader {
   @tracked mode;
@@ -210,6 +223,7 @@ export default class Reader {
     const filter = this.router.currentRoute.attributes?.filterType;
     return (
       ["latest", "new", "unread", "unseen", "hot", "top"].includes(filter) &&
+      (!list.params?.order || BROWSER_ORDERS.includes(list.params.order)) &&
       Object.keys(list.listParams || {}).every((key) =>
         ["period", "subset", "filter", "order", "ascending"].includes(key)
       )
@@ -507,6 +521,8 @@ export default class Reader {
         url.searchParams.delete(key);
       }
     }
+    // Match the order Ember uses when it serializes query parameters.
+    url.searchParams.sort();
     return this.#load(
       { filter: this.list.filter, params },
       url.pathname + url.search
@@ -519,7 +535,9 @@ export default class Reader {
   }
 
   async #load(request, sourceUrl) {
-    if (this.loading) {
+    // A first-page refresh supersedes pagination. The generation check below
+    // keeps the older request from clearing the replacement's loading state.
+    if (this.loading && !request) {
       return;
     }
     const reloadFeed = this.failed && this.list?.filter === "personalized";
