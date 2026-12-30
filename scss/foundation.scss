@@ -55,6 +55,9 @@
     color-mix(in srgb, var(--secondary), white 6%)
   );
   --vn-dim: color-mix(in srgb, var(--primary) 67%, var(--secondary));
+
+  // Tint navigation glyphs without changing secondary text or custom icon colors.
+  --vn-nav-icon: color-mix(in srgb, var(--vn-dim) 84%, var(--vn-accent));
   --primary-medium: var(--vn-dim);
   --vn-line: color-mix(in srgb, var(--primary) 10%, transparent);
   --vn-hover: color-mix(in srgb, var(--primary) 6%, transparent);

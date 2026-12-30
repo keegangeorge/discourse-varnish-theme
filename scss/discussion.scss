@@ -1,4 +1,13 @@
-body:is(.vn-split, .vn-focus) {
+// Center the discussion and timeline together without narrowing the frame
+// or stretching the text column on a wide screen.
+.vn-focus #main-outlet > :has(> .container.posts) {
+  max-width: calc(var(--topic-body-width) + 18rem);
+  margin-inline: auto;
+  background-color: transparent;
+}
+
+body.vn-split,
+body.vn-focus:has(.topic-area) {
   #main-outlet {
     margin-block-start: var(--vn-page-gap);
     background:

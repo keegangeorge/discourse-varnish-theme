@@ -1,6 +1,7 @@
 import { cached, tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
+import { trackedMap } from "@ember/reactive/collections";
 import { schedule } from "@ember/runloop";
 import { settings } from "virtual:theme";
 import getURL from "discourse/lib/get-url";
@@ -25,12 +26,14 @@ export default class Reader {
   wide = new TrackedMediaQuery("(min-width: 68rem)");
   #generation = 0;
   #lastTopicId;
+  #cancelLayout;
   #requestedCategories = false;
 
   constructor(api) {
     this.mode =
       this.preferences.get("layout") ||
       (settings.split_by_default ? "split" : "focus");
+    this.application = api.container.lookup("controller:application");
     this.router = api.container.lookup("service:router");
     this.store = api.container.lookup("service:store");
     this.sidebar = api.container.lookup("service:sidebar-state");
@@ -106,7 +109,7 @@ export default class Reader {
       this.sidebar.showMainPanel &&
       !this.sidebar.sidebarHidden &&
       !this.showHome &&
-      !(this.available && this.mode !== "list") &&
+      !(this.available && this.mode === "split") &&
       !this.chatRoute &&
       this.router.currentRoute &&
       !this.router.currentRoute.find((route) =>
@@ -130,6 +133,60 @@ export default class Reader {
         ].includes(route.name)
       )
     );
+  }
+
+  // Only replace optional panes. Keep dedicated navigation for Chat,
+  // profiles, private messages, boards and moderation tools.
+  get canFocus() {
+    return (
+      this.standalone &&
+      !this.sidebar.isForcingSidebar &&
+      (this.showDirectory || ["search", "community"].includes(this.context))
+    );
+  }
+
+  // The narrow desktop drawer renders sections and a footer but omits the
+  // switch buttons from the regular sidebar. Respect core's panel visibility.
+  get drawerPanels() {
+    if (
+      !this.site.narrowDesktopView ||
+      this.site.mobileView ||
+      !this.user ||
+      !this.sidebar.displaySwitchPanelButtons ||
+      this.sidebar.isForcingSidebar
+    ) {
+      return [];
+    }
+    return this.sidebar.panels.filter(
+      (panel) => panel !== this.sidebar.currentPanel && !panel.hidden
+    );
+  }
+
+  get showLayoutPreference() {
+    return (
+      !this.wide.matches &&
+      !this.site.mobileView &&
+      this.sidebar.showMainPanel &&
+      !this.sidebar.isForcingSidebar &&
+      !this.chatRoute
+    );
+  }
+
+  get showLayout() {
+    return (
+      this.desktop &&
+      (this.showHome ||
+        (this.available && this.mode === "split") ||
+        this.canFocus)
+    );
+  }
+
+  get layoutInRail() {
+    return this.application.sidebarEnabled && this.application.showSidebar;
+  }
+
+  get focused() {
+    return this.mode === "focus" && this.canFocus;
   }
 
   get landing() {
@@ -195,6 +252,15 @@ export default class Reader {
   // exact list the reader opened it from.
   get browserList() {
     return this.currentTopicList ?? this.list;
+  }
+
+  // Focus unmounts the topic browser. Retain retired rows for the lifetime
+  // of the source list without removing topics from core's discovery model.
+  @cached
+  get newFeed() {
+    if (this.list?.filter?.split("/").at(-1) === "new") {
+      return { retired: trackedMap() };
+    }
   }
 
   @cached
@@ -334,7 +400,90 @@ export default class Reader {
   }
 
   @action
+  toggleFocus() {
+    if (this.mode === "focus") {
+      this.setMode(this.preferences.get("beforeFocus") || "split");
+    } else {
+      this.setMode("focus");
+    }
+  }
+
+  // Read the current geometry before cancelling an interrupted switch. The
+  // next animation starts where the previous one actually was on screen.
+  animateLayout(grid, from) {
+    this.#cancelLayout?.();
+    const to = getComputedStyle(grid).gridTemplateColumns;
+    if (!this.desktop || from.columns === to) {
+      return;
+    }
+
+    const timing = { duration: 360, easing: "cubic-bezier(.22,.78,.2,1)" };
+    const pane = grid.querySelector(".vn-browser, .vn-index, .vn-context");
+    const content = grid.querySelector("#main-outlet");
+    const shift = Math.max(16, from.width - content.offsetWidth);
+    const move = grid.animate(
+      { gridTemplateColumns: [from.columns, to] },
+      timing
+    );
+
+    // Slide in at the final width so the pane's text never rewraps mid-slide.
+    const slide = pane?.animate(
+      {
+        width: ["var(--vn-width)", "var(--vn-width)"],
+        opacity: [0, 1],
+        transform: [
+          `translateX(${document.dir === "rtl" ? shift : -shift}px)`,
+          "none",
+        ],
+      },
+      timing
+    );
+
+    // Fade between the welcome screen and table, not on a live discussion.
+    const fade =
+      from.home !== this.showHome
+        ? content.animate(
+            { opacity: [0.55, 1] },
+            { duration: 240, easing: "ease-out" }
+          )
+        : null;
+
+    // Captured pixel widths are invalid as soon as the viewport changes.
+    const cancel = () => {
+      move.onfinish = null;
+      move.cancel();
+      slide?.cancel();
+      fade?.cancel();
+      window.removeEventListener("resize", cancel);
+      this.#cancelLayout = null;
+    };
+    this.#cancelLayout = cancel;
+    window.addEventListener("resize", cancel);
+    move.onfinish = cancel;
+  }
+
+  @action
   setMode(mode) {
+    if (mode === this.mode) {
+      return;
+    }
+    if (
+      this.showLayout &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      const grid = document.querySelector("#main-outlet-wrapper");
+      const content = grid?.querySelector("#main-outlet");
+      if (content) {
+        schedule("afterRender", this, this.animateLayout, grid, {
+          columns: getComputedStyle(grid).gridTemplateColumns,
+          width: content.offsetWidth,
+          home: this.showHome,
+        });
+      }
+    }
+    if (mode === "focus") {
+      this.preferences.set({ key: "beforeFocus", value: this.mode });
+    }
     this.mode = mode;
     this.preferences.set({ key: "layout", value: mode });
   }

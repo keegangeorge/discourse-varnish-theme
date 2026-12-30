@@ -1,3 +1,57 @@
+// The picker is one moving selection, not three separate flashes. Let
+// grid place the highlight so custom font sizes and wider buttons work too.
+@media (prefers-reduced-motion: no-preference) {
+  .vn-controls .vn-segments:has(> :nth-child(3)) {
+    --vn-gap: 0.125rem;
+    --vn-direction: 1;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template: auto / repeat(3, minmax(2.2rem, 1fr));
+    gap: var(--vn-gap);
+
+    &:dir(rtl) {
+      --vn-direction: -1;
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      grid-area: 1 / 1 / 2 / 2;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: var(--vn-raised);
+      border-radius: 0.52rem;
+      box-shadow:
+        0 1px 4px #0002,
+        inset 0 0 0 1px var(--vn-line);
+      transition:
+        transform 300ms var(--vn-ease),
+        opacity 150ms ease;
+    }
+
+    &:not(:has([aria-pressed="true"]))::before {
+      opacity: 0;
+    }
+
+    &:has(> :nth-child(2)[aria-pressed="true"])::before {
+      transform: translateX(calc(var(--vn-direction) * (100% + var(--vn-gap))));
+    }
+
+    &:has(> :nth-child(3)[aria-pressed="true"])::before {
+      transform: translateX(
+        calc(var(--vn-direction) * 2 * (100% + var(--vn-gap)))
+      );
+    }
+
+    > button[aria-pressed="true"] {
+      background: transparent;
+      box-shadow: none;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .vn-row,
   .vn-segments :is(button, a),

@@ -1,5 +1,6 @@
 import { settings, themePrefix } from "virtual:theme";
 import Sections from "discourse/components/sidebar/sections";
+import SwitchPanelButtons from "discourse/components/sidebar/switch-panel-buttons";
 import WelcomeBanner from "discourse/components/welcome-banner";
 import bodyClass from "discourse/helpers/body-class";
 import { apiInitializer } from "discourse/lib/api";
@@ -12,7 +13,7 @@ import BrowsePane from "../components/browse-pane.gjs";
 import ContextPane from "../components/context-pane.gjs";
 import DiscoveryHeading from "../components/discovery-heading.gjs";
 import RailMarkers from "../components/rail-markers.gjs";
-import Controls from "../components/reading-controls.gjs";
+import Controls, { TopicDetails } from "../components/reading-controls.gjs";
 import ReplyDock from "../components/reply-dock.gjs";
 import TopicBrowser from "../components/topic-browser.gjs";
 import Reader from "../lib/reader.js";
@@ -119,7 +120,17 @@ export default apiInitializer((api) => {
     const reader = new Reader(api);
     api.renderInOutlet(
       "after-sidebar-sections",
-      <template>{{#if reader.desktop}}<RailMarkers />{{/if}}</template>
+      <template>
+        {{#if reader.desktop}}<RailMarkers />{{/if}}
+        {{#if reader.drawerPanels.length}}
+          <SwitchPanelButtons @buttons={{reader.drawerPanels}} />
+        {{/if}}
+        {{#if (and reader.showLayout reader.layoutInRail)}}
+          <Controls @rail={{true}} @reader={{reader}} />
+        {{else if reader.showLayoutPreference}}
+          <Controls @preference={{true}} @reader={{reader}} />
+        {{/if}}
+      </template>
     );
     const siteSettings = api.container.lookup("service:site-settings");
     api.registerValueTransformer("sidebar-panel", ({ value }) => {
@@ -183,12 +194,6 @@ export default apiInitializer((api) => {
       ({ value }) => reader.showHome || value
     );
     api.renderInOutlet(
-      "before-create-topic-button",
-      <template>
-        {{#unless reader.showHome}}<Controls @reader={{reader}} />{{/unless}}
-      </template>
-    );
-    api.renderInOutlet(
       "discovery-list-area",
       <template>
         {{#if reader.showHome}}
@@ -236,13 +241,16 @@ export default apiInitializer((api) => {
         {{/if}}
       </template>
     );
-    // Outside split mode there's no list toolbar. Keep a way back even when
-    // the first post (and therefore the topic title) is not rendered.
+    // Keep a way to change layout with the sidebar closed or disabled.
+    // Topic details stay with the discussion, not in the forum sidebar.
     api.renderInOutlet(
       "before-header-panel",
       <template>
-        {{#if (and reader.available (not (eq reader.mode "split")))}}
+        {{#if (and reader.showLayout (not reader.layoutInRail))}}
           <Controls @reader={{reader}} />
+        {{/if}}
+        {{#if (and reader.canFocus reader.topic)}}
+          <TopicDetails @reader={{reader}} />
         {{/if}}
       </template>
     );
@@ -251,7 +259,9 @@ export default apiInitializer((api) => {
       <template>
         {{#if reader.standalone}}
           {{bodyClass "vn-directory"}}
-          {{#if reader.showDirectory}}
+          {{#if reader.focused}}
+            {{bodyClass "vn-focus"}}
+          {{else if reader.showDirectory}}
             <BrowsePane @reader={{reader}} />
           {{else}}
             <ContextPane @reader={{reader}} />

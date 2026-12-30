@@ -27,6 +27,15 @@
     }
   }
 
+  body.vn-directory.vn-focus {
+    --vn-width: 0px;
+
+    // Use the empty browser track as a gutter only when the rail is visible.
+    &.has-sidebar-page {
+      --vn-width: var(--vn-page-gap);
+    }
+  }
+
   body.vn-panel {
     --vn-switch-border: 1px solid var(--vn-line);
 
@@ -286,7 +295,7 @@
       .d-icon {
         flex: 0 0 var(--vn-rail);
         margin: 0;
-        color: var(--vn-dim);
+        color: var(--d-sidebar-link-icon-color);
       }
 
       .d-button-label {
