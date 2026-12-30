@@ -74,7 +74,9 @@
       text-align: end;
       padding-inline-end: 1.25rem;
     }
+  }
 
+  .more-topics__list .topic-list {
     .topic-list-item:not(.bulk-selected, .highlighted, .selected):is(
         :hover,
         :focus-within
@@ -263,8 +265,9 @@
   --primary-med-or-secondary-high: var(--vn-dim);
 }
 
-// Profile lists share a row surface. Keep native table cells, sort buttons,
-// bulk selections and moderation colors intact.
+// Discovery and profile lists share a row surface. Keep native table cells,
+// sort buttons, bulk selections and moderation colors intact.
+#list-area,
 .user-main .user-content {
   --vn-list-surface: color-mix(in srgb, var(--primary) 3%, var(--vn-page));
   --vn-list-radius: 0.9375rem;
@@ -302,7 +305,8 @@
       }
     }
 
-    .topic-list-data:first-child {
+    // Let the starter avatar rule reserve its wider inset.
+    :where(.topic-list-data:first-child) {
       padding-inline-start: var(--vn-list-inset);
       border-start-start-radius: var(--vn-list-radius);
       border-end-start-radius: var(--vn-list-radius);
@@ -333,7 +337,9 @@
       }
     }
   }
+}
 
+.user-main .user-content {
   .post-list:not(.post-list--bulk-select) .post-list-item {
     border: 0;
     border-radius: var(--vn-list-radius);
