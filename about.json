@@ -2,6 +2,7 @@
   "name": "Varnish",
   "authors": "Keegan George",
   "theme_version": "0.6.0",
+  "screenshots": ["screenshots/light.webp", "screenshots/dark.webp"],
   "assets": {
     "geist": "assets/Geist-Variable.woff2",
     "geist-mono": "assets/GeistMono-Variable.woff2"
@@ -10,6 +11,10 @@
     "only_theme_color_schemes": true,
     "svg_icons": [
       "palette",
+      "folder",
+      "link",
+      "microphone-lines",
+      "hashtag",
       "circle",
       "table-columns",
       "expand",

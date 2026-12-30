@@ -11,12 +11,38 @@ import { i18n } from "discourse-i18n";
 import BrowsePane from "../components/browse-pane.gjs";
 import ContextPane from "../components/context-pane.gjs";
 import DiscoveryHeading from "../components/discovery-heading.gjs";
+import RailMarkers from "../components/rail-markers.gjs";
 import Controls from "../components/reading-controls.gjs";
 import ReplyDock from "../components/reply-dock.gjs";
 import TopicBrowser from "../components/topic-browser.gjs";
 import Reader from "../lib/reader.js";
 
 export default apiInitializer((api) => {
+  // The new tag picker expects plain text but some sites supply cooked
+  // descriptions. Read only the text of an inert fragment, never insert it.
+  api.registerValueTransformer("d-select-extensions", ({ value: selects }) => {
+    selects.forIdentifier("topic-edit-tags", (spec) => {
+      spec.content((options) =>
+        options.map((option) => {
+          if (option.disabled || !/<[a-z]/i.test(option.description || "")) {
+            return option;
+          }
+          const template = document.createElement("template");
+          template.innerHTML = option.description;
+          for (const lineBreak of template.content.querySelectorAll(
+            "br, p + p"
+          )) {
+            lineBreak.before(" · ");
+          }
+          const description = template.content.textContent
+            .replace(/\s+/g, " ")
+            .trim();
+          return option.with({ description: description || null });
+        })
+      );
+    });
+    return selects;
+  });
   api.renderInOutlet("discovery-navigation-bar-above", DiscoveryHeading);
   // On direct visits to feeds outside top_menu, the mobile menu defaults to
   // its first entry. Add just the active feed, using core's permission checks.
@@ -91,6 +117,10 @@ export default apiInitializer((api) => {
   }
   if (settings.enable_split_view) {
     const reader = new Reader(api);
+    api.renderInOutlet(
+      "after-sidebar-sections",
+      <template>{{#if reader.desktop}}<RailMarkers />{{/if}}</template>
+    );
     const siteSettings = api.container.lookup("service:site-settings");
     api.registerValueTransformer("sidebar-panel", ({ value }) => {
       if (value !== "main" || !reader.user) {

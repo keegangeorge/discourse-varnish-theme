@@ -21,6 +21,7 @@ import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import FeedNavigation from "./feed-navigation.gjs";
+import NewFeedDismiss from "./new-feed-dismiss.gjs";
 import PaneResizer from "./pane-resizer.gjs";
 import { FeedMethods, FeedNotices } from "./personalized-feed.gjs";
 import Controls from "./reading-controls.gjs";
@@ -253,6 +254,7 @@ export default class TopicBrowser extends Component {
           <nav
             aria-label={{i18n (themePrefix "varnish.topics")}}
             class="vn-browser"
+            data-new-feed={{if this.newFeed "true"}}
             {{didInsert this.start}}
           >
             <div class="vn-browser__heading">
@@ -399,6 +401,16 @@ export default class TopicBrowser extends Component {
                   }}</button>
               {{/if}}
             </div>
+            {{#if
+              (and
+                this.currentUser
+                this.newFeed
+                this.rows.length
+                (not @reader.query)
+              )
+            }}
+              <NewFeedDismiss @reader={{@reader}} />
+            {{/if}}
             <PaneResizer @pane="topics" @reader={{@reader}} />
           </nav>
         {{/if}}
