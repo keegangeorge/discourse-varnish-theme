@@ -117,11 +117,14 @@
     text-align: center;
   }
 
+  // Give the standalone admin menu the same surface and axis as Reply.
   // Align the first button with the rail. Keep summary and plugin controls
   // out of the pill, and don't draw an empty toolbar for guests.
+  .timeline-controls:has(> .topic-admin-menu-trigger:only-child),
   .timeline-footer-controls:not(
       :has(> :not(.reply-to-post, .topic-notifications-button))
     ):has(.btn) {
+    width: fit-content;
     margin-inline-start: calc(var(--vn-rail-axis) - 1.3125rem);
     background: color-mix(in srgb, var(--primary) 3%, var(--vn-page));
     box-shadow: inset 0 0 0 1px var(--vn-line);
@@ -154,4 +157,12 @@
       }
     }
   }
+}
+
+// At the end of a topic, core measures progress at this empty marker's top.
+// At fractional zoom it can round just beyond the final post, leaving the
+// timeline stuck on the first one. Measure inside the post without reflow.
+.post-stream > [data-post-number] + .post-stream__bottom-boundary {
+  position: relative;
+  inset-block-start: -1px;
 }
