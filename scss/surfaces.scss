@@ -110,6 +110,18 @@ section.user-main {
   }
 }
 
+// Core frames underlined tabs with horizontal rules. Varnish pills
+// already mark selection, and the rules touch both active and hovered pills.
+:is(.d-page-header, .d-page-subheader) .d-nav-submenu,
+.user-content-wrapper .user-primary-navigation .horizontal-overflow-nav,
+.user-content-wrapper .user-secondary-navigation {
+  border-block: 0;
+}
+
+.user-content-wrapper .user-primary-navigation + .user-secondary-navigation {
+  margin-block-start: 0.375rem;
+}
+
 .nav-stacked {
   --d-sidebar-highlight-background: var(--vn-hover);
   --d-selected: var(--vn-soft);

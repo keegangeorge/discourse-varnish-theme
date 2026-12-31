@@ -436,6 +436,8 @@
 // Settings descriptions can include bare URLs, and system notices include
 // preformatted configuration examples. Let these wrap inside narrow panels.
 .admin-interface {
+  .d-page-header__description,
+  .d-page-subheader__description,
   .settings .setting-value .desc,
   .db-site-advice__message {
     min-width: 0;

@@ -13,6 +13,22 @@ RSpec.describe "Core features" do
     after { page.current_window.resize_to(*@size) if @size }
   end
 
+  context "with a searchable category picker" do
+    fab!(:admin)
+    fab!(:category)
+
+    it "lights the whole search row, not just the input inside it" do
+      sign_in(admin)
+      PageObjects::Pages::Category.new.visit_general(category)
+      find(".category-type-selector").click
+      field = find(".d-multi-select__search-input")
+      field.hover
+
+      expect(page).to have_css(".d-multi-select__search-container[data-vn-input-glow]")
+      expect(field["data-vn-input-glow"]).to be_nil
+    end
+  end
+
   context "with split view" do
     fab!(:topics) { Fabricate.times(2, :topic_with_op) }
 

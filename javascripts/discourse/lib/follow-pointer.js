@@ -11,6 +11,7 @@ const FIELD_WRAPPERS = [
   ".filter-input-container",
   ".select-kit-filter",
   ".d-select__filter",
+  ".d-multi-select__search-container",
   ".form-kit__control-password-wrapper",
 ].join(",");
 const TEXT_FIELDS =
