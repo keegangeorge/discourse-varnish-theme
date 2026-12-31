@@ -17,3 +17,51 @@ body.vn-home:has(.vn-browser .vn-gist-layout)
   line-height: 1.45;
   color: var(--vn-dim);
 }
+
+// The second option has a description. Core's single-line button height
+// leaves it pressed against the bottom edge in both preview pickers.
+:is(.vn-preview-menu, .topic-list-layout-content .dropdown-menu) {
+  min-width: min(14rem, 80vw);
+
+  .dropdown-menu__item > .btn {
+    height: auto;
+    padding-block: 0.625rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+    row-gap: 0.125rem;
+
+    > .d-icon {
+      flex: none;
+      margin: 0;
+    }
+
+    > .d-icon-check {
+      margin-inline-start: auto;
+    }
+
+    small,
+    .btn__description {
+      display: block;
+      color: var(--vn-dim);
+      font-size: 0.8125rem;
+      font-weight: 450;
+    }
+
+    small {
+      margin-block-start: 0.125rem;
+    }
+  }
+}
+
+.topic-list-layout-content .dropdown-menu__item.--selected > .btn {
+  color: var(--vn-accent);
+  background: var(--vn-soft);
+  font-weight: 580;
+
+  > .d-icon {
+    color: inherit;
+  }
+}

@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { themePrefix } from "virtual:theme";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -21,6 +19,7 @@ export class PreviewMenu extends Component {
         value: "table",
         icon: "discourse-table",
         label: i18n(`${base}.compact`),
+        description: i18n(themePrefix("varnish.without_summaries")),
         active: !this.args.expanded,
       },
       {
@@ -33,6 +32,12 @@ export class PreviewMenu extends Component {
     ];
   }
 
+  get triggerLabel() {
+    return i18n(themePrefix("varnish.previews"), {
+      layout: this.options.find((option) => option.active).label,
+    });
+  }
+
   @action
   choose(value, close) {
     this.args.gists.setPreference(value);
@@ -41,11 +46,11 @@ export class PreviewMenu extends Component {
 
   <template>
     <DMenu
-      @ariaLabel={{i18n (themePrefix "varnish.previews")}}
+      @ariaLabel={{this.triggerLabel}}
       @autofocus={{true}}
       @identifier="vn-previews"
       @placement="bottom-end"
-      @title={{i18n (themePrefix "varnish.previews")}}
+      @title={{this.triggerLabel}}
       @triggerClass="btn-flat vn-gist-layout"
     >
       <:trigger>
@@ -67,8 +72,10 @@ export class PreviewMenu extends Component {
                 {{on "click" (fn this.choose option.value menu.close)}}
               >
                 {{dIcon option.icon}}
-                <span>{{option.label}}{{#if option.description}}<small
-                    >{{option.description}}</small>{{/if}}</span>
+                <span>
+                  {{option.label}}
+                  <small>{{option.description}}</small>
+                </span>
                 {{#if option.active}}{{dIcon "check"}}{{/if}}
               </button>
             </dropdown.item>
@@ -79,11 +86,8 @@ export class PreviewMenu extends Component {
   </template>
 }
 
-// This component is mounted inside the popover so the subpage resets on close.
-class ViewOptions extends Component {
+class SortOptions extends Component {
   @service router;
-
-  @tracked sorting = false;
 
   get order() {
     return this.args.reader.browserList.params?.order;
@@ -104,29 +108,6 @@ class ViewOptions extends Component {
     }));
   }
 
-  get currentSort() {
-    return this.choices.find((choice) => choice.active)?.label;
-  }
-
-  @action
-  switchPage(sorting, event) {
-    const menu = event.currentTarget.closest(".dropdown-menu");
-    this.sorting = sorting;
-    schedule("afterRender", () => {
-      menu
-        .querySelector(
-          sorting ? ".vn-sort-option[aria-pressed=true]" : ".vn-sort-trigger"
-        )
-        ?.focus();
-    });
-  }
-
-  @action
-  selectTopics() {
-    this.args.close();
-    this.args.bulk.toggleBulkSelect();
-  }
-
   @action
   async sort(key) {
     const { reader } = this.args;
@@ -144,78 +125,37 @@ class ViewOptions extends Component {
 
   <template>
     <DDropdownMenu
-      class="vn-view-menu"
+      class="vn-sort-menu"
       {{on "keydown" navigateMenu}}
       as |dropdown|
     >
-      {{#if (or this.sorting (not @bulk))}}
-        {{#if @bulk}}
-          <dropdown.item>
-            <button
-              class="btn btn-transparent vn-sort-back"
-              type="button"
-              {{on "click" (fn this.switchPage false)}}
-            >
-              {{dIcon "arrow-left"}}{{i18n (themePrefix "varnish.view")}}
-            </button>
-          </dropdown.item>
-        {{/if}}
-        {{#each this.choices as |choice|}}
-          <dropdown.item>
-            <button
-              aria-pressed={{if choice.active "true" "false"}}
-              class="btn btn-transparent vn-sort-option"
-              data-order={{choice.key}}
-              type="button"
-              {{on "click" (fn this.sort choice.key)}}
-            >
-              {{choice.label}}
-              {{#if choice.active}}
-                {{#if this.order}}
-                  {{dIcon (if this.ascending "arrow-up" "arrow-down")}}
-                  <span class="sr-only">{{i18n
-                      (if
-                        this.ascending
-                        "category.sort_ascending"
-                        "category.sort_descending"
-                      )
-                    }}</span>
-                {{else}}
-                  {{dIcon "check"}}
-                {{/if}}
-              {{/if}}
-            </button>
-          </dropdown.item>
-        {{/each}}
-      {{else}}
-        {{#if @canSort}}
-          <dropdown.item>
-            <button
-              class="btn btn-transparent vn-sort-trigger"
-              type="button"
-              {{on "click" (fn this.switchPage true)}}
-            >
-              {{dIcon
-                (if
-                  this.ascending "arrow-up-wide-short" "arrow-down-wide-short"
-                )
-              }}
-              {{i18n "search.sort_by"}}
-              <span>{{this.currentSort}}</span>
-              {{dIcon "angle-right"}}
-            </button>
-          </dropdown.item>
-        {{/if}}
+      {{#each this.choices as |choice|}}
         <dropdown.item>
           <button
-            class="btn btn-transparent vn-bulk-toggle"
+            aria-pressed={{if choice.active "true" "false"}}
+            class="btn btn-transparent vn-sort-option"
+            data-order={{choice.key}}
             type="button"
-            {{on "click" this.selectTopics}}
+            {{on "click" (fn this.sort choice.key)}}
           >
-            {{dIcon "list-check"}}{{i18n (themePrefix "varnish.select_topics")}}
+            {{choice.label}}
+            {{#if choice.active}}
+              {{#if this.order}}
+                {{dIcon (if this.ascending "arrow-up" "arrow-down")}}
+                <span class="sr-only">{{i18n
+                    (if
+                      this.ascending
+                      "category.sort_ascending"
+                      "category.sort_descending"
+                    )
+                  }}</span>
+              {{else}}
+                {{dIcon "check"}}
+              {{/if}}
+            {{/if}}
           </button>
         </dropdown.item>
-      {{/if}}
+      {{/each}}
     </DDropdownMenu>
   </template>
 }
@@ -228,16 +168,16 @@ export default class BrowserView extends Component {
   }
 
   <template>
-    {{#if (or @bulk this.canSort)}}
+    {{#if this.canSort}}
       <DMenu
         @autofocus={{true}}
         @disabled={{@reader.loading}}
-        @identifier="vn-view"
+        @identifier="vn-sort"
         @placement="bottom-end"
         @triggerClass="btn-flat vn-feed-trigger"
       >
         <:trigger>
-          {{#if (and this.canSort @reader.browserList.params.order)}}
+          {{#if @reader.browserList.params.order}}
             {{dIcon
               (if
                 (eq @reader.browserList.params.ascending "true")
@@ -246,17 +186,12 @@ export default class BrowserView extends Component {
               )
             }}
           {{/if}}
-          <span>{{i18n (themePrefix "varnish.view")}}</span>{{dIcon
+          <span>{{i18n (themePrefix "varnish.sort")}}</span>{{dIcon
             "angle-down"
           }}
         </:trigger>
         <:content as |menu|>
-          <ViewOptions
-            @bulk={{@bulk}}
-            @canSort={{this.canSort}}
-            @close={{menu.close}}
-            @reader={{@reader}}
-          />
+          <SortOptions @close={{menu.close}} @reader={{@reader}} />
         </:content>
       </DMenu>
     {{/if}}

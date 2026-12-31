@@ -100,6 +100,33 @@ async function check(page, base) {
   const feeds = page.locator(".vn-feeds__links-trigger");
   const firstRow = page.locator(".vn-row").first();
   await firstRow.waitFor();
+  const tags = page
+    .locator(".vn-feeds :is(.tag-drop-header, .breadcrumb-tag-trigger)")
+    .first();
+  if (await tags.isVisible()) {
+    const caret = tags.locator(".angle-icon, .d-select__caret");
+    const closed = await caret.boundingBox();
+    await tags.click();
+    await page
+      .locator(".tag-drop.is-expanded, .breadcrumb-tag-trigger.-expanded")
+      .first()
+      .waitFor();
+    assert.deepEqual(
+      await caret.boundingBox(),
+      closed,
+      "Opening Tags moved the caret"
+    );
+    await page.keyboard.press("Escape");
+    await page
+      .locator(".tag-drop.is-expanded, .breadcrumb-tag-trigger.-expanded")
+      .first()
+      .waitFor({ state: "hidden" });
+    assert.deepEqual(
+      await caret.boundingBox(),
+      closed,
+      "Closing Tags moved the caret"
+    );
+  }
   const rowTop = (await firstRow.boundingBox()).y;
   await feeds.hover();
   assert.equal(
@@ -553,20 +580,17 @@ async function checkPersonalized(page, base) {
 }
 
 async function openSort(page, canSelect) {
-  await page.locator(".vn-view-trigger").click();
-  await page.locator(".vn-view-content").waitFor();
-  if (canSelect) {
-    await page.locator(".vn-sort-trigger").click();
-  } else {
-    // Without bulk permissions, View goes straight to the sort options.
-    await page.locator(".vn-sort-option").first().waitFor();
-    assert.equal(await page.locator(".vn-bulk-toggle").count(), 0);
-  }
+  await page.locator(".vn-sort-trigger").click();
+  await page.locator(".vn-sort-option").first().waitFor();
+  assert.equal(await page.locator(".vn-sort-menu .vn-bulk-toggle").count(), 0);
+  assert.equal(
+    await page.locator(".vn-feeds .vn-bulk-toggle").count(),
+    canSelect ? 1 : 0
+  );
 }
 
 async function startSelection(page) {
-  await page.locator(".vn-view-trigger").click();
-  await page.locator(".vn-view-content .vn-bulk-toggle").click();
+  await page.locator(".vn-feeds .vn-bulk-toggle").click();
 }
 
 async function checkBrowser(page, base, staff = false) {

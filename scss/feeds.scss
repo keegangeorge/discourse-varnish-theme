@@ -151,7 +151,14 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
         text-overflow: ellipsis;
       }
 
-      .angle-icon {
+      // SelectKit swaps the SVG on expand; DSelect rotates the same SVG.
+      // Keep one centered down chevron in both cases, without rotating padding.
+      :is(.angle-icon, .d-select__caret) {
+        flex: none;
+        width: 1em;
+        height: 1em;
+        padding: 0;
+        rotate: none;
         margin: 0;
         font-size: 0.75rem;
       }
@@ -271,7 +278,7 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
 
   // Core's hover border otherwise moves the entire list by two pixels.
   .btn:is(.vn-feed-trigger, .vn-gist-layout),
-  .vn-view-done {
+  .vn-bulk-toggle {
     box-sizing: border-box;
     min-height: 2rem;
     border: 0;
@@ -319,11 +326,23 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
       flex-shrink: 0;
       margin-inline-start: auto;
       gap: 0.3rem;
+
+      .d-icon-discourse-table-sparkles {
+        color: var(--vn-accent);
+      }
     }
 
-    &:is(.vn-view-trigger, .vn-view-done) {
+    &:is(.vn-sort-trigger, .vn-bulk-toggle) {
       order: 4;
       margin-inline-start: auto;
+    }
+
+    &.vn-bulk-toggle {
+      flex: none;
+    }
+
+    &.vn-sort-trigger ~ .vn-bulk-toggle {
+      margin-inline-start: 0;
     }
   }
 }
@@ -451,34 +470,11 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
   }
 }
 
-:is(.vn-view-menu, .vn-preview-menu).dropdown-menu {
+.vn-sort-menu.dropdown-menu {
   min-width: 13rem;
 
   .dropdown-menu__item > .btn {
     font-size: 0.875rem;
-    text-align: start;
-
-    .d-icon-check {
-      margin-inline-start: auto;
-    }
-
-    small {
-      display: block;
-      margin-block-start: 0.15rem;
-      color: var(--vn-dim);
-      font-size: 0.8125rem;
-      font-weight: 450;
-    }
-  }
-
-  &.vn-preview-menu .dropdown-menu__item > .btn {
-    padding-block: 0.5rem;
-  }
-
-  .vn-sort-trigger span {
-    font-size: 0.8125rem;
-    color: var(--vn-dim);
-    margin-inline-start: auto;
   }
 }
 

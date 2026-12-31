@@ -361,15 +361,22 @@ export default class TopicBrowser extends Component {
               {{/if}}
               {{#if this.selecting}}
                 <button
-                  class="vn-bulk-toggle vn-view-done"
+                  class="vn-bulk-toggle vn-select-done"
                   type="button"
                   {{on "click" this.bulk.toggleBulkSelect}}
                 >{{i18n (themePrefix "varnish.done")}}</button>
               {{else if this.canSort}}
-                <BrowserView
-                  @bulk={{if this.rows.length this.bulk}}
-                  @reader={{@reader}}
-                />
+                <BrowserView @reader={{@reader}} />
+                {{#if (and this.rows.length this.bulk)}}
+                  <button
+                    aria-label={{i18n (themePrefix "varnish.select_topics")}}
+                    class="btn btn-flat vn-bulk-toggle"
+                    disabled={{@reader.loading}}
+                    title={{i18n (themePrefix "varnish.select_topics")}}
+                    type="button"
+                    {{on "click" this.bulk.toggleBulkSelect}}
+                  >{{dIcon "list-check"}}</button>
+                {{/if}}
               {{/if}}
             </FeedNavigation>
             {{#if this.feed}}
