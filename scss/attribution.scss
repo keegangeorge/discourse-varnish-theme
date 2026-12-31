@@ -1,0 +1,102 @@
+.desktop-view .powered-by-discourse {
+  align-self: center;
+  margin-block: 0.375rem;
+}
+
+.powered-by-discourse {
+  position: relative;
+  background: transparent;
+  color: var(--vn-dim);
+  transition: none;
+
+  &:visited {
+    color: var(--vn-dim);
+  }
+
+  .powered-by-discourse__content {
+    background: transparent;
+  }
+
+  // Keep the centre transparent so the page shows through the rim.
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    background: linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--vn-accent) 55%, #ec89db),
+      var(--vn-accent) 45%,
+      color-mix(in srgb, var(--vn-accent) 35%, #45e8d0)
+    );
+    mask:
+      linear-gradient(white 0 0) content-box,
+      linear-gradient(white 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .discourse-no-touch &:hover,
+  &:focus-visible {
+    animation: none;
+    color: var(--primary);
+    background: var(--vn-soft);
+
+    &::before {
+      opacity: 0.88;
+    }
+
+    .powered-by-discourse__logo {
+      color: var(--vn-accent);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &,
+    &::before,
+    .powered-by-discourse__logo {
+      transition:
+        opacity 220ms ease,
+        color 180ms ease,
+        background-color 180ms ease;
+    }
+
+    // Follow the rounded edge once. A short delay skips passing hovers.
+    @supports (offset-path: inset(0 round 1em)) {
+      .discourse-no-touch &:hover::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1.5rem;
+        height: 2px;
+        border-radius: 50%;
+        background: linear-gradient(90deg, transparent, white 55%, transparent);
+        box-shadow: 0 0 7px var(--vn-accent);
+        offset-path: inset(1px round 0.75em);
+        animation: vn-glint 1100ms ease-in-out 100ms;
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+  }
+}
+
+@keyframes vn-glint {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+
+  15%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}

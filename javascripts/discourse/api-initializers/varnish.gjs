@@ -83,6 +83,12 @@ export default apiInitializer((api) => {
       <span hidden {{followPointer card=true}}></span>
     </template>
   );
+  api.renderInOutlet(
+    "before-panel-body",
+    <template>
+      <span hidden {{followPointer panel=true}}></span>
+    </template>
+  );
   api.renderInOutlet("discovery-navigation-bar-above", DiscoveryHeading);
   // On direct visits to feeds outside top_menu, the mobile menu defaults to
   // its first entry. Add just the active feed, using core's permission checks.

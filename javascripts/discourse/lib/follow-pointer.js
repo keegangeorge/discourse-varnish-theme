@@ -16,7 +16,7 @@ const FIELD_WRAPPERS = [
 const TEXT_FIELDS =
   'textarea, input:is(:not([type]), [type="text"], [type="search"], [type="url"], [type="email"], [type="tel"], [type="number"], [type="password"])';
 
-function track(element, { rows, fields, vertical }) {
+function track(element, { selector, fields, vertical }) {
   const motion = window.matchMedia(
     "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)"
   );
@@ -26,8 +26,8 @@ function track(element, { rows, fields, vertical }) {
     if (!motion.matches || event.pointerType === "touch") {
       return;
     }
-    const surface = rows
-      ? event.target.closest(".vn-row")
+    const surface = selector
+      ? event.target.closest(selector)
       : event.currentTarget;
     if (!surface) {
       return;
@@ -81,9 +81,8 @@ function track(element, { rows, fields, vertical }) {
   // Keep the last in-bounds position on exit, including a pending frame.
   function reset() {
     cancelAnimationFrame(frame);
-    const selector = fields ? "[data-vn-input-glow]" : ".vn-row";
-    const surfaces =
-      fields || rows ? element.querySelectorAll(selector) : [element];
+    const targets = fields ? "[data-vn-input-glow]" : selector;
+    const surfaces = targets ? element.querySelectorAll(targets) : [element];
     for (const surface of surfaces) {
       surface.style.removeProperty("--vn-glow-x");
       surface.style.removeProperty("--vn-glow-y");
@@ -108,9 +107,19 @@ export function trackInputs() {
   return track(document, { fields: true, vertical: true });
 }
 
-export default modifier((anchor, _args, { card = false, rows = false }) => {
+export default modifier((anchor, _args, { card, rows, panel }) => {
+  if (panel) {
+    const list = anchor.closest(".quick-access-panel");
+    if (list) {
+      return track(list, { selector: "li > a", vertical: true });
+    }
+    return;
+  }
   const element = card ? anchor.closest(".user-card") : anchor;
   if (element) {
-    return track(element, { rows, vertical: card || rows });
+    return track(element, {
+      selector: rows && ".vn-row",
+      vertical: card || rows,
+    });
   }
 });
