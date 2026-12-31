@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { modifier } from "ember-modifier";
 import { themePrefix } from "virtual:theme";
 import DockedComposer from "discourse/components/docked-composer";
 import TrackedMediaQuery from "discourse/lib/tracked-media-query";
@@ -10,6 +11,38 @@ import Composer from "discourse/models/composer";
 import Draft from "discourse/models/draft";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import { i18n } from "discourse-i18n";
+
+// Keep pointer tracking local to the dock, outside Ember's render cycle.
+const followPointer = modifier((element) => {
+  const motion = window.matchMedia(
+    "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)"
+  );
+  let frame;
+  function move(event) {
+    if (!motion.matches || event.pointerType === "touch") {
+      return;
+    }
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const { left, width } = element.getBoundingClientRect();
+      const fraction = Math.max(0, Math.min(1, (event.clientX - left) / width));
+      element.style.setProperty("--vn-glow-x", `${fraction * 100}%`);
+    });
+  }
+  function reset() {
+    cancelAnimationFrame(frame);
+    element.style.removeProperty("--vn-glow-x");
+  }
+  element.addEventListener("pointermove", move);
+  element.addEventListener("pointerleave", reset);
+  motion.addEventListener("change", reset);
+  return () => {
+    reset();
+    element.removeEventListener("pointermove", move);
+    element.removeEventListener("pointerleave", reset);
+    motion.removeEventListener("change", reset);
+  };
+});
 
 export default class ReplyDock extends Component {
   @service currentUser;
@@ -120,6 +153,7 @@ export default class ReplyDock extends Component {
           @submitOnEnter={{false}}
           @submitTitle="topic.reply.title"
           @topicId={{editor.topic.id}}
+          {{followPointer}}
         >
           <:header>{{dAvatar this.currentUser imageSize="medium"}}</:header>
         </DockedComposer>

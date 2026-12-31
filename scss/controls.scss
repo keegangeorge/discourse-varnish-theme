@@ -1,0 +1,131 @@
+// Core can redeclare control tokens on the body below :root.
+body {
+  --input-border-color: color-mix(in srgb, var(--primary) 21%, transparent);
+  --d-input-border: 1px solid var(--input-border-color);
+  --d-input-bg-color: color-mix(in srgb, var(--primary) 3%, var(--secondary));
+  --d-input-focused-color: var(--vn-accent);
+  --vn-field-hover: color-mix(in srgb, var(--primary) 36%, transparent);
+  --vn-field-ring: 0 0 0 3px var(--vn-soft);
+
+  // Use core's button variants so split buttons retain their shared edge and
+  // danger, success, flat and transparent actions keep their own treatments.
+  --d-button-default-bg-color: color-mix(
+    in srgb,
+    var(--primary) 6%,
+    var(--secondary)
+  );
+  --d-button-default-border: 1px solid var(--vn-line);
+  --d-button-default-icon-color: var(--vn-nav-icon);
+  --d-button-default-bg-color--hover: var(--highlight-bg);
+  --d-button-default-border--hover: 1px solid var(--tertiary-low);
+  --d-button-default-text-color--hover: var(--primary);
+  --d-button-default-icon-color--hover: var(--vn-accent);
+}
+
+.btn:is(.btn-default, .btn-primary, .btn-danger, .btn-success):focus-visible,
+.form-kit__control-checkbox:focus-visible
+  + .form-kit__control-checkbox-checkmark {
+  outline: 2px solid var(--vn-accent);
+  outline-offset: 2px;
+}
+
+// Keep keyboard focus inside the seam between adjacent button halves.
+.d-combo-button.--has-menu .btn:focus-visible {
+  outline-offset: -3px;
+  outline-color: currentcolor;
+}
+
+// FormKit uses an important border shorthand. Supply its color locally rather
+// than overriding the shorthand or the individual corners of joined fields.
+.form-kit__control-input,
+.form-kit__control-textarea {
+  --primary-low-mid: var(--input-border-color);
+  --token-color-background-input: var(--d-input-bg-color);
+
+  &:where(:disabled, [readonly]) {
+    --token-color-background-input: var(--d-input-bg-color--disabled);
+    --primary-low-mid: var(--primary-low);
+  }
+
+  &[aria-invalid="true"] {
+    --primary-low-mid: var(--danger);
+    --token-color-background-accent-bolder: var(--danger);
+  }
+}
+
+.form-kit__before-input,
+.form-kit__after-input,
+.form-kit__control-password-wrapper,
+select.form-kit__control-select {
+  border-color: var(--input-border-color);
+}
+
+.form-kit__control-password-wrapper,
+.d-native-select:enabled,
+.d-multi-select-trigger,
+.select-kit:is(.combo-box, .multi-select) > .select-kit-header {
+  background-color: var(--d-input-bg-color);
+}
+
+// Paint the outer control only. Embedded filters, search boxes and editor
+// inputs should not acquire another focus ring or background.
+.form-kit__control-input,
+.form-kit__control-textarea,
+.form-kit__control-password-wrapper,
+.d-native-select,
+.d-select__trigger:where(:not(.--menu-item, .--icon-only, .--disabled)),
+.d-multi-select-trigger,
+.select-kit:is(.combo-box, .multi-select) > .select-kit-header {
+  &:hover:where(:not(:focus-within, :disabled, [readonly], .--disabled)) {
+    --input-border-color: var(--vn-field-hover);
+    --d-input-border: 1px solid var(--input-border-color);
+  }
+
+  &:focus-within {
+    box-shadow: var(--vn-field-ring);
+  }
+}
+
+// Modern Foundation removes the inner outline from focused combo boxes.
+.select-kit.combo-box > .combo-box-header:not(.btn):focus {
+  outline: 2px solid var(--d-input-focused-color);
+  outline-offset: -2px;
+}
+
+.form-kit__control-checkbox-checkmark {
+  background-color: var(--d-input-bg-color);
+  border-color: var(--vn-field-hover);
+}
+
+.form-kit__control-checkbox[aria-invalid="true"]
+  + .form-kit__control-checkbox-checkmark {
+  border-color: var(--danger);
+}
+
+.d-toggle-switch__checkbox-slider {
+  background-color: var(--vn-field-hover);
+  box-shadow: inset 0 0 0 1px var(--vn-line);
+
+  &::before {
+    box-shadow: 0 1px 3px var(--vn-line);
+  }
+}
+
+.d-segmented-control {
+  background-color: var(--d-button-default-bg-color);
+  box-shadow: inset 0 0 0 1px var(--vn-line);
+
+  &__slider {
+    background-color: var(--vn-raised);
+    box-shadow: 0 1px 4px var(--vn-line);
+  }
+
+  &__label:hover {
+    background-color: var(--vn-hover);
+  }
+
+  &__label:has(:checked),
+  &__label:has(:checked):hover {
+    color: var(--vn-accent);
+  }
+}

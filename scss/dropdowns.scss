@@ -323,3 +323,31 @@
 .search-menu-container .results .search-link {
   margin-inline: 0.375rem;
 }
+
+// Blur the outside of the menu: the animated wrapper isolates its children
+// from the page behind them. Keep the inner frame opaque without blur.
+@supports (backdrop-filter: blur(1px)) {
+  .desktop-view {
+    --vn-menu-blur: blur(18px) saturate(125%);
+    --vn-menu-fill: color-mix(in srgb, var(--vn-raised) 92%, transparent);
+
+    @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+      --vn-menu-blur: none;
+      --vn-menu-fill: var(--vn-raised);
+    }
+
+    .fk-d-menu:has(.dropdown-menu, .d-select__panel) {
+      border-radius: 1rem;
+      backdrop-filter: var(--vn-menu-blur);
+
+      > .fk-d-menu__inner-content {
+        background-color: var(--vn-menu-fill);
+      }
+    }
+
+    .select-kit.is-expanded .select-kit-body {
+      backdrop-filter: var(--vn-menu-blur);
+      background-color: var(--vn-menu-fill);
+    }
+  }
+}

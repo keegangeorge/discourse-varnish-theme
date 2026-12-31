@@ -151,9 +151,23 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
   }
 }
 
+@property --vn-glow-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 95%;
+}
+
 // The bottom outlet is a direct child of the topic area. Match the post
 // text column, not the viewport, so native timeline and sidebar widths work.
 .vn-dock.docked-composer {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: --vn-glow-x 300ms ease-out;
+
+    &:hover {
+      transition-duration: 110ms;
+    }
+  }
+
   --vn-post-inset: calc(
     var(--topic-avatar-width) + var(--topic-body-width-padding)
   );
@@ -236,7 +250,7 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
     background-color: var(--vn-raised);
     border: 1px solid color-mix(in srgb, var(--primary) 13%, transparent);
     background-image: radial-gradient(
-      ellipse 16rem 6rem at 95% 0%,
+      ellipse 16rem 6rem at var(--vn-glow-x, 95%) 0%,
       var(--vn-soft),
       transparent
     );
@@ -246,7 +260,7 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
       backdrop-filter: blur(20px) saturate(140%);
     }
 
-    @media (prefers-reduced-transparency: reduce) {
+    @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
       background: var(--vn-raised);
       backdrop-filter: none;
     }

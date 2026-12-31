@@ -96,3 +96,66 @@ section.user-main {
     );
   line-height: 1.5;
 }
+
+// Use the same selected state on tab strips and their stacked counterpart.
+.d-tabs,
+.nav-pills:not(#navigation-bar) {
+  --d-nav-pill-border-radius: 999px;
+  --d-nav-bg-color--hover: var(--vn-hover);
+  --d-nav-bg-color--active: var(--vn-soft);
+  --d-nav-color--active: var(--vn-accent);
+
+  @media (forced-colors: none) {
+    --d-nav-underline-height: 0;
+  }
+}
+
+.nav-stacked {
+  --d-sidebar-highlight-background: var(--vn-hover);
+  --d-selected: var(--vn-soft);
+  --d-selected-text-color: var(--vn-accent);
+
+  li {
+    border-color: transparent;
+  }
+
+  a {
+    border-radius: var(--d-border-radius);
+  }
+}
+
+.d-pill {
+  border-radius: 999px;
+  font-weight: 530;
+
+  &.--danger {
+    --d-pill-color: var(--vn-menu-danger);
+  }
+
+  &.--success {
+    --d-pill-color: color-mix(in srgb, var(--success) 65%, var(--primary));
+  }
+
+  &.--warning {
+    background: color-mix(in srgb, var(--gold) 14%, var(--secondary));
+    color: color-mix(in srgb, var(--gold) 45%, var(--primary));
+  }
+}
+
+.fk-d-toasts .fk-d-toast,
+.fk-d-tooltip__content {
+  border-color: var(--vn-line);
+  box-shadow: var(--vn-shadow);
+  background-color: var(--vn-raised);
+}
+
+.fk-d-default-toast__icon-container {
+  border-radius: var(--d-border-radius);
+}
+
+.signup-cta,
+aside.onebox {
+  border-color: var(--vn-line);
+  border-radius: var(--d-border-radius-large);
+  background-color: var(--vn-hover);
+}

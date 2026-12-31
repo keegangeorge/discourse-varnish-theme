@@ -1,0 +1,155 @@
+// Category, tag and group editors share the name/style picker. Keep the
+// swatch and text on one surface, with separate keyboard focus targets.
+.d-name-style-input {
+  background: var(--vn-hover);
+  border-radius: var(--d-input-border-radius);
+
+  .d-name-style-input__trigger.btn {
+    --d-button-default-border: 1px solid transparent;
+    --d-button-default-bg-color: transparent;
+    --d-button-default-bg-color--hover: var(--vn-soft);
+    border-radius: var(--d-input-border-radius);
+    box-shadow: none;
+  }
+
+  input.form-kit__control-input:not([aria-invalid="true"]) {
+    // FormKit sets an important border shorthand on these inputs.
+    border-color: transparent !important;
+    background-color: transparent;
+    border-radius: var(--d-input-border-radius);
+  }
+}
+
+.d-name-style-input__panel,
+.admin-interface .setting-value {
+  .d-color-input__prefix {
+    border-color: transparent;
+    background: var(--vn-hover);
+    color: var(--vn-dim);
+  }
+
+  input.d-color-input__hex:not([aria-invalid="true"]) {
+    border-color: transparent !important;
+    background: var(--vn-hover);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  .d-color-input__picker[type="color"] {
+    --d-button-border-radius: 999px;
+    border-color: transparent;
+    background: var(--vn-hover);
+  }
+}
+
+.edit-category-page {
+  .category-breadcrumb
+    .select-kit.combo-box.category-drop.has-selection
+    .category-drop-header,
+  .edit-category-tab .select-kit .select-kit-header,
+  .edit-category-tab .d-multi-select-trigger {
+    background: var(--vn-hover);
+    border-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--vn-accent);
+    }
+  }
+
+  .category-type-selector .d-multi-select-trigger__selected-item {
+    background: var(--vn-raised);
+    border-radius: 999px;
+  }
+
+  .--radio-cards .form-kit__inline-radio {
+    background: var(--vn-hover);
+    border-radius: var(--d-border-radius-large);
+    box-sizing: border-box;
+    padding: var(--space-1);
+    gap: var(--space-1);
+
+    .form-kit__control-radio-label:not(.--disabled, .--locked) {
+      border-radius: 999px;
+      border-color: transparent;
+
+      &:hover {
+        background: var(--vn-hover);
+        border-color: transparent;
+      }
+
+      &:has(input:checked) {
+        background: light-dark(
+          var(--vn-raised),
+          color-mix(in srgb, var(--vn-accent) 14%, var(--vn-raised))
+        );
+        color: var(--vn-accent);
+        box-shadow: 0 1px 3px var(--vn-line);
+      }
+
+      &:has(:focus-visible) {
+        outline: 2px solid var(--vn-accent);
+      }
+    }
+  }
+}
+
+.edit-category-page,
+.admin-interface {
+  .d-floating-control-bar {
+    background: var(--vn-raised);
+    border-color: var(--vn-line);
+    border-radius: var(--d-border-radius-large);
+    box-shadow: var(--vn-shadow);
+  }
+
+  .d-floating-control-bar .btn,
+  .edit-category-tab .form-kit__button,
+  .admin-site-settings-filter-controls .btn-default,
+  .setting-controls .btn {
+    --d-button-default-bg-color: var(--vn-hover);
+    --d-button-default-bg-color--hover: var(--vn-soft);
+    --d-button-default-border: 1px solid transparent;
+    --d-button-default-border--hover: 1px solid transparent;
+    border-radius: 999px;
+  }
+}
+
+.admin-interface {
+  input.admin-site-settings-filter-controls__input {
+    border-color: transparent;
+    background: var(--vn-hover);
+    border-radius: 999px;
+  }
+
+  .admin-site-settings-category-nav__item a {
+    border-radius: var(--d-border-radius);
+
+    &.active {
+      color: var(--vn-accent);
+      background: var(--vn-soft);
+    }
+  }
+
+  .setting-controls__ok {
+    --vn-action-color: var(--success);
+  }
+
+  .setting-controls__cancel {
+    --vn-action-color: var(--danger);
+  }
+
+  .setting-controls .btn:is(.setting-controls__ok, .setting-controls__cancel) {
+    color: color-mix(in srgb, var(--vn-action-color) 66%, var(--primary));
+    background: color-mix(in srgb, var(--vn-action-color) 12%, transparent);
+    border-color: transparent;
+    box-shadow: none;
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--vn-action-color) 21%, transparent);
+    }
+
+    .d-icon {
+      color: currentcolor;
+    }
+  }
+}
