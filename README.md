@@ -2,9 +2,9 @@
 
 Varnish keeps the topic list open beside the discussion you're reading. You can go through a few topics without going back to Latest each time or opening a bunch of tabs.
 
-![Varnish in split view, Focus mode and on mobile](https://raw.githubusercontent.com/keegangeorge/discourse-varnish-theme/media/varnish-preview.webp)
+https://github.com/user-attachments/assets/a4e1906a-a29a-44ab-9595-e71783a27f6a
 
-[Download the tour (MP4)](https://raw.githubusercontent.com/keegangeorge/discourse-varnish-theme/media/varnish-tour.mp4)
+[Download the 55-second tour (MP4, 1080p)](https://raw.githubusercontent.com/keegangeorge/discourse-varnish-theme/media/varnish-tour.mp4)
 
 ## Install
 
