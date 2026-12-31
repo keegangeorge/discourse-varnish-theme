@@ -34,6 +34,8 @@ en:
     unread: "Unread"
     top: "Top"
     filter: "Filter loaded topics"
+    filters: "Filters"
+    previews: "Expanded topic previews"
     more: "Load more topics"
     bulk_limit: "Select up to %{limit} topics to change their read status."
     open_split: "Open the first topic in split view"

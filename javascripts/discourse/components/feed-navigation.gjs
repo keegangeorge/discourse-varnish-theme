@@ -1,15 +1,56 @@
 import Component from "@glimmer/component";
-import { cached } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
+import { themePrefix } from "virtual:theme";
 import BreadCrumbs from "discourse/components/bread-crumbs";
 import NavigationItem from "discourse/components/navigation-item";
 import NewListHeaderControls from "discourse/components/topic-list/new-list-header-controls";
+import DMenu from "discourse/float-kit/components/d-menu";
 import { filterTypeForMode } from "discourse/lib/filter-mode";
 import getURL from "discourse/lib/get-url";
 import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
+import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
+import { i18n } from "discourse-i18n";
+
+// Render each link once, whether it's a tab or a menu item. NavigationItem
+// owns live counts, visibility rules and the URL for each filter.
+const FeedLinks = <template>
+  {{#each @items as |item|}}
+    <NavigationItem
+      @category={{@category}}
+      @content={{item}}
+      @filterMode={{@mode}}
+    />
+  {{/each}}
+</template>;
+
+const FeedGroup = <template>
+  {{#if @compact}}
+    <DMenu
+      @autofocus={{true}}
+      @identifier={{@identifier}}
+      @placement="bottom-start"
+      @triggerClass="btn-flat vn-feed-trigger {{if @selected 'is-selected'}}"
+    >
+      <:trigger>
+        <span>{{or @selected.displayName @label}}</span>
+        {{dIcon "angle-down"}}
+      </:trigger>
+      <:content as |menu|>
+        <DDropdownMenu class="vn-feed-menu" {{on "click" menu.close}}>
+          {{yield}}
+        </DDropdownMenu>
+      </:content>
+    </DMenu>
+  {{else}}
+    <ul class={{@identifier}}>{{yield}}</ul>
+  {{/if}}
+</template>;
 
 export default class FeedNavigation extends Component {
   @service currentUser;
@@ -17,6 +58,8 @@ export default class FeedNavigation extends Component {
   @service router;
   @service siteSettings;
   @service topicTrackingState;
+
+  @tracked compact = false;
 
   get onFeed() {
     return (
@@ -114,7 +157,16 @@ export default class FeedNavigation extends Component {
 
   get activeMode() {
     // A plugin can force a query on Latest to be the active filter.
-    return this.extraItems.some((item) => item.active) ? null : this.mode;
+    return this.activeExtra ? null : this.mode;
+  }
+
+  get activeExtra() {
+    return this.extraItems.find((item) => item.active);
+  }
+
+  get activeFeed() {
+    const type = filterTypeForMode(this.activeMode);
+    return this.items.find((item) => item.filterType === type);
   }
 
   get subsetCounts() {
@@ -132,6 +184,13 @@ export default class FeedNavigation extends Component {
   }
 
   @action
+  measure([entry]) {
+    // The pane is resizable independently of the viewport.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    this.compact = this.args.browser && entry.contentRect.width < 18 * rem;
+  }
+
+  @action
   changeSubset(subset) {
     this.router.replaceWith({ queryParams: { subset } });
   }
@@ -142,7 +201,21 @@ export default class FeedNavigation extends Component {
   }
 
   <template>
-    <div class="vn-feeds" {{didInsert @reader.ensureCategories}}>
+    <div
+      class="vn-feeds
+        {{if @browser 'vn-feeds--browser'}}
+        {{if this.compact 'is-compact'}}"
+      {{didInsert @reader.ensureCategories}}
+      {{dOnResize this.measure}}
+    >
+      {{#if (and @browser @reader.topic)}}
+        <a
+          aria-label={{i18n (themePrefix "varnish.list")}}
+          class="vn-back"
+          href={{@reader.sourceUrl}}
+          title={{i18n (themePrefix "varnish.list")}}
+        >{{dIcon "arrow-left"}}</a>
+      {{/if}}
       <BreadCrumbs
         @additionalTags={{this.router.currentRoute.attributes.additionalTags}}
         @categories={{@reader.categories}}
@@ -150,26 +223,33 @@ export default class FeedNavigation extends Component {
         @noSubcategories={{this.noSubcategories}}
         @tag={{this.tag}}
       />
+      {{yield}}
       {{#unless this.router.currentRoute.attributes.additionalTags}}
-        <ul class="vn-feeds__links">
-          {{#each this.items as |item|}}
-            <NavigationItem
-              @category={{this.category}}
-              @content={{item}}
-              @filterMode={{this.activeMode}}
-            />
-          {{/each}}
-        </ul>
+        <FeedGroup
+          @compact={{this.compact}}
+          @identifier="vn-feeds__links"
+          @label={{i18n (themePrefix "varnish.topics")}}
+          @selected={{this.activeFeed}}
+        >
+          <FeedLinks
+            @category={{this.category}}
+            @items={{this.items}}
+            @mode={{this.activeMode}}
+          />
+        </FeedGroup>
         {{#if this.extraItems.length}}
-          <ul class="vn-feeds__extras">
-            {{#each this.extraItems as |item|}}
-              <NavigationItem
-                @category={{this.category}}
-                @content={{item}}
-                @filterMode={{this.mode}}
-              />
-            {{/each}}
-          </ul>
+          <FeedGroup
+            @compact={{this.compact}}
+            @identifier="vn-feeds__extras"
+            @label={{i18n (themePrefix "varnish.filters")}}
+            @selected={{this.activeExtra}}
+          >
+            <FeedLinks
+              @category={{this.category}}
+              @items={{this.extraItems}}
+              @mode={{this.mode}}
+            />
+          </FeedGroup>
         {{/if}}
       {{/unless}}
       {{#if

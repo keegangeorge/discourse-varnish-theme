@@ -72,7 +72,7 @@ async function check(page, base) {
     );
   const positions = await geometry();
   const assertFeeds = async () => {
-    await visible(".vn-feeds .category-breadcrumb");
+    await visible(".vn-feeds .category-breadcrumb__category-selector");
     assert.equal(
       await page.locator("#main-outlet .category-breadcrumb:visible").count(),
       0
@@ -575,7 +575,7 @@ async function checkBrowser(page, base, staff = false) {
     .locator(".vn-row[aria-current] .title")
     .getAttribute("data-topic-id");
   await sort("created");
-  await page.locator('.vn-browser__heading a[href*="order=created"]').waitFor();
+  await page.locator('.vn-back[href*="order=created"]').waitFor();
   assert.ok(new URL(page.url()).pathname.split("/").includes(topic));
   console.log(
     `Split list sorting and ${staff ? "bulk selection" : "guest permissions"} passed`
@@ -657,7 +657,7 @@ async function checkNew(page, base) {
   // discovery can reorder those parameters and redirect the transition.
   await page.locator(".vn-sort-trigger").click();
   await page.locator('.vn-sort-option[data-order="created"]').click();
-  await page.locator('.vn-browser__heading a[href*="order=created"]').waitFor();
+  await page.locator('.vn-back[href*="order=created"]').waitFor();
   const selectedId = await page
     .locator(".vn-row a.title")
     .first()

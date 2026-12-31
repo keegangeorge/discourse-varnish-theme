@@ -13,7 +13,11 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
     }
   }
 
-  body:has(.vn-feeds__links > li, .vn-feeds__extras > li)
+  body:has(
+      .vn-feeds__links > li,
+      .vn-feeds__extras > li,
+      .vn-feeds__links-trigger
+    )
     .list-controls
     .navigation-container {
     #navigation-bar > li#{$feed-tabs},
@@ -89,38 +93,58 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
 .vn-feeds {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-width: 0;
   font-size: 0.875rem;
 
   .category-breadcrumb {
-    list-style: none;
+    --d-nav-border-color--active: transparent;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    align-items: center;
     margin: 0;
     padding: 0;
+    list-style: none;
 
     > li {
-      flex: 1 1 6rem;
       min-width: 0;
+      max-width: 100%;
       margin: 0;
     }
 
-    // Keep the parent on its own row, with Subcategories and Tags below.
-    &.--has-subcategory > li:has(.category-breadcrumb__category-selector) {
-      flex-basis: 100%;
-    }
-
-    > li:has(.category-breadcrumb__subcategory-selector) {
-      flex-basis: 8.75rem;
-    }
-
     :is(.combo-box-header, .d-select__trigger) {
+      display: flex;
+      gap: 0.375rem;
+      align-items: center;
+      justify-content: flex-start;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--vn-dim);
+      font-size: 0.875rem;
+      padding: 0.3rem 0.4rem;
+      min-height: 2rem;
+      width: fit-content;
+      max-width: 100%;
+      border-radius: 0.625rem;
+
+      &:hover,
+      &:focus-visible,
+      &[aria-expanded="true"] {
+        background: var(--vn-hover);
+        color: var(--primary);
+      }
+
+      .select-kit-header-wrapper {
+        gap: 0.5rem;
+        min-width: 0;
+      }
+
       .badge-category__wrapper,
       .badge-category,
       .d-select__value,
-      .d-select__placeholder {
+      .d-select__placeholder,
+      .selected-name {
         min-width: 0;
         max-width: 100%;
       }
@@ -128,43 +152,43 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
       .badge-category__name,
       .selected-name .name,
       .d-select__placeholder {
-        white-space: normal;
-        overflow-wrap: anywhere;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .angle-icon {
+        margin: 0;
+        font-size: 0.75rem;
+      }
+
+      .d-icon-angle-right {
+        transform: rotate(90deg);
       }
     }
 
-    .select-kit,
-    .d-select__trigger {
+    .select-kit {
       min-width: 0;
       max-width: 100%;
-      width: 100%;
-    }
-
-    .combo-box-header,
-    .d-select__trigger {
-      background: var(--vn-raised);
-      border-color: var(--vn-line);
-      min-height: 2.25rem;
-      font-size: 0.875rem;
     }
   }
 
   &__links,
-  &__subsets {
+  &__subsets,
+  &__extras {
     display: flex;
-    margin: 0;
-    list-style: none;
-    padding: 0.2rem;
-    border-radius: 0.75rem;
-    border: 1px solid var(--vn-line);
-    background: color-mix(in srgb, var(--primary) 3%, transparent);
-    gap: 0.125rem;
+    align-items: center;
     flex-wrap: wrap;
+    padding: 0;
+    list-style: none;
+    gap: 0.125rem;
+    margin: 0;
+    min-width: 0;
 
     li,
     button {
-      flex: 1 1 auto;
       margin: 0;
+      min-width: 0;
     }
 
     li a,
@@ -175,58 +199,20 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
       line-height: 1.4;
       color: var(--vn-dim);
       text-align: center;
-      padding: 0.35rem 0.4rem;
-      border-radius: 0.52rem;
-      white-space: nowrap;
-
-      &:hover,
-      &:focus-visible {
-        color: var(--primary);
-        background-color: var(--vn-hover);
-      }
-
-      &.active {
-        color: var(--primary);
-        background: var(--vn-raised);
-        box-shadow:
-          0 1px 4px #0002,
-          inset 0 0 0 1px var(--vn-line);
-      }
-    }
-  }
-
-  &__extras {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    margin: -0.375rem 0 0;
-    padding: 0;
-    list-style: none;
-
-    li {
-      min-width: 0;
-      margin: 0;
-    }
-
-    a {
-      display: block;
-      padding: 0.375rem 0.625rem;
-      color: var(--vn-dim);
-      font-size: 0.825rem;
-      font-weight: 520;
-      overflow-wrap: anywhere;
+      padding: 0.4rem 0.5rem;
       border-radius: 100vmax;
+      overflow-wrap: anywhere;
 
       &:hover,
       &:focus-visible {
-        background: var(--vn-hover);
         color: var(--primary);
+        background: var(--vn-hover);
       }
 
       &.active {
-        background: var(--vn-soft);
-        color: var(--primary);
+        color: color-mix(in srgb, var(--vn-accent) 70%, var(--primary));
         font-weight: 620;
+        background: var(--vn-soft);
 
         @media (forced-colors: active) {
           text-decoration: underline;
@@ -235,8 +221,156 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
     }
   }
 
+  &__links {
+    justify-content: space-between;
+  }
+
   .period-chooser .selected-name {
     font-size: 0.95rem;
+  }
+}
+
+// Use the actual breadcrumb picker as the heading. Keep its nested category,
+// tag and extension controls in the same component, below the feed links.
+.vn-feeds--browser {
+  flex-flow: row wrap;
+  align-items: center;
+  column-gap: 0.25rem;
+  row-gap: 0.375rem;
+
+  .category-breadcrumb {
+    display: contents;
+
+    > li {
+      order: 3;
+    }
+
+    > li:has(.category-breadcrumb__category-selector) {
+      order: 0;
+      flex: 1 0 5rem;
+
+      :is(.combo-box-header, .d-select__trigger),
+      .badge-category__name,
+      .d-select__placeholder,
+      .selected-name {
+        font-size: 1.125rem;
+        font-weight: 630;
+        letter-spacing: -0.03em;
+        color: var(--primary);
+      }
+    }
+  }
+
+  // With no secondary filters, Tags fits beside the category name.
+  &:not(.is-compact, :has(.vn-feeds__extras, .--has-subcategory))
+    .category-breadcrumb
+    > li:not(:has(.category-breadcrumb__category-selector)) {
+    order: 0;
+    max-width: 30%;
+  }
+
+  .vn-browser__heading {
+    margin-inline-start: auto;
+    padding: 0;
+    gap: 0.125rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .vn-back {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 2rem;
+    color: var(--vn-nav-icon);
+    border-radius: 0.6rem;
+
+    &:hover {
+      background: var(--vn-hover);
+    }
+  }
+
+  .vn-feeds__links {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .vn-feeds__extras {
+    order: 2;
+    margin-inline-end: auto;
+  }
+
+  .vn-feeds__subsets,
+  .period-chooser {
+    order: 5;
+    flex-basis: 100%;
+  }
+
+  &.is-compact::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .vn-feed-trigger {
+    padding-inline: 0.25rem;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+    max-width: 100%;
+    order: 2;
+
+    span {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .d-icon {
+      margin: 0;
+      color: var(--vn-nav-icon);
+      font-size: 0.75rem;
+    }
+
+    &.is-selected {
+      color: var(--primary);
+      font-weight: 620;
+    }
+  }
+
+  .vn-feeds__extras-trigger {
+    order: 4;
+    margin-inline-start: auto;
+  }
+}
+
+.vn-browser__filter {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  .vn-search {
+    flex: 1;
+    min-width: 0;
+
+    input {
+      text-overflow: ellipsis;
+    }
+  }
+
+  .is-compact ~ &:has(.vn-browser__heading) .vn-search {
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+  }
+}
+
+.vn-feed-menu.dropdown-menu > li > a {
+  display: block;
+  color: var(--primary);
+  padding: 0.5rem 0.75rem;
+  min-width: 9rem;
+
+  &.active {
+    background: var(--vn-soft);
+    font-weight: 600;
   }
 }
 
@@ -315,10 +449,6 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
   font-size: 1em;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.vn-feeds .category-breadcrumb .select-kit-header .selected-name {
-  min-width: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
