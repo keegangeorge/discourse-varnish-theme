@@ -125,9 +125,45 @@ body.vn-focus:has(.topic-area) {
   }
 }
 
+// Native Summarize sits alongside the map's button group, not inside it.
+body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
+  .topic-map__buttons .btn-default,
+  .topic-map__additional-contents .btn-default,
+  .ai-conversations__invite-button {
+    min-height: 2rem;
+    padding: 0.375rem 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--vn-soft);
+    box-shadow: none;
+    color: var(--vn-accent);
+    font-size: 0.875rem;
+    line-height: 1.25;
+
+    .d-icon {
+      color: currentcolor;
+    }
+
+    &:enabled:is(:hover, :focus-visible) {
+      background: color-mix(in srgb, var(--vn-accent) 16%, transparent);
+      color: var(--vn-accent);
+    }
+  }
+}
+
+@property --vn-glow-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 95%;
+}
+
 // The bottom outlet is a direct child of the topic area. Match the post
 // text column, not the viewport, so native timeline and sidebar widths work.
 .vn-dock.docked-composer {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: --vn-glow-x 110ms ease-out;
+  }
+
   --vn-post-inset: calc(
     var(--topic-avatar-width) + var(--topic-body-width-padding)
   );
@@ -201,11 +237,29 @@ body.vn-focus:has(.topic-area) {
   }
 
   .d-editor-textarea-column {
-    --vn-dock-shadow: 0 2px 10px light-dark(#10101d14, #0003);
+    --vn-dock-shadow:
+      inset 0 1px 0 light-dark(#fffe, #ffffff18),
+      0 2px 6px light-dark(#10101d0a, #0002),
+      0 10px 28px -10px light-dark(#20204430, #0008);
     border-radius: 1.1rem;
-    background-color: var(--vn-raised);
-    border: 1px solid color-mix(in srgb, var(--primary) 16%, transparent);
     box-shadow: var(--vn-dock-shadow);
+    background-color: var(--vn-raised);
+    border: 1px solid color-mix(in srgb, var(--primary) 13%, transparent);
+    background-image: radial-gradient(
+      ellipse 16rem 6rem at var(--vn-glow-x, 95%) 0%,
+      var(--vn-soft),
+      transparent
+    );
+
+    @supports (backdrop-filter: blur(1px)) {
+      background-color: color-mix(in srgb, var(--vn-raised) 80%, transparent);
+      backdrop-filter: blur(20px) saturate(140%);
+    }
+
+    @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+      background: var(--vn-raised);
+      backdrop-filter: none;
+    }
 
     &:focus-within {
       outline: none;

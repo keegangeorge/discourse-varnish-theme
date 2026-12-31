@@ -10,6 +10,7 @@ import Composer from "discourse/models/composer";
 import Draft from "discourse/models/draft";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import { i18n } from "discourse-i18n";
+import followPointer from "../lib/follow-pointer.js";
 
 export default class ReplyDock extends Component {
   @service currentUser;
@@ -120,6 +121,7 @@ export default class ReplyDock extends Component {
           @submitOnEnter={{false}}
           @submitTitle="topic.reply.title"
           @topicId={{editor.topic.id}}
+          {{followPointer}}
         >
           <:header>{{dAvatar this.currentUser imageSize="medium"}}</:header>
         </DockedComposer>

@@ -37,6 +37,13 @@ body.vn-home:has(.vn-browser[data-selecting])
     color: var(--vn-dim);
   }
 
+  // Reader buttons have no border. Core adds one to default buttons on
+  // hover, which grows the whole toolbar and can wrap it in a narrow pane.
+  .bulk-select-topics-dropdown-trigger {
+    --d-button-default-border: 0;
+    --d-button-default-border--hover: 0;
+  }
+
   .vn-browser & button {
     font-size: inherit;
     font-weight: 550;

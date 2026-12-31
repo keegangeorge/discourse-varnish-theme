@@ -341,10 +341,24 @@
         width: var(--d-sidebar-width);
         box-shadow: var(--vn-shadow);
         border-end-end-radius: 1rem;
-        background-color: var(--vn-raised);
+        isolation: isolate;
+        background-color: transparent;
 
-        --d-sidebar-background: var(--vn-raised);
-        --d-sidebar-footer-fade: var(--vn-raised);
+        --d-sidebar-background: transparent;
+        --d-sidebar-footer-fade: transparent;
+
+        // Blur a sibling layer, not the container. Otherwise an inline
+        // palette cannot blur the Chat and Layout controls beneath it.
+        &::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          pointer-events: none;
+          border-radius: inherit;
+          background-color: var(--vn-glass-fill);
+          backdrop-filter: var(--vn-glass-filter);
+        }
       }
     }
   }
@@ -534,6 +548,28 @@
       linear-gradient(115deg, var(--vn-soft), transparent 155%), var(--vn-hover);
     border-color: color-mix(in srgb, var(--vn-accent) 23%, transparent);
     box-shadow: inset 0 1px #ffffff09;
+  }
+
+  // Keep the selected row lit, but only paint a passing row while hovered.
+  // Bulk selection keeps its existing checkbox highlight.
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    &:not(.is-selectable):is([aria-current], :hover) {
+      --vn-glow-x: 22%;
+      --vn-glow-y: 30%;
+      background-image: radial-gradient(
+        ellipse 65% 130% at var(--vn-glow-x) var(--vn-glow-y),
+        var(--vn-soft),
+        transparent
+      );
+    }
+
+    &[aria-current]:not(.is-selectable) {
+      background-color: color-mix(
+        in srgb,
+        var(--vn-accent) 8%,
+        var(--vn-hover)
+      );
+    }
   }
 
   &[aria-current] + &::before {

@@ -322,7 +322,7 @@
   background: color-mix(in srgb, var(--primary) 4%, transparent);
 
   &:hover {
-    background: var(--vn-hover);
+    background-color: var(--vn-hover);
   }
 
   &:focus-within {

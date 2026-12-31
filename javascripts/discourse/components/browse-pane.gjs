@@ -71,9 +71,6 @@ export default class BrowsePane extends Component {
       aria-label={{i18n (themePrefix "varnish.categories")}}
       class="vn-index"
     >
-      <div class="vn-browser__heading">
-        <a href={{this.all}}>{{i18n (themePrefix "varnish.categories")}}</a>
-      </div>
       <FeedNavigation @reader={{@reader}} />
       <label class="vn-search">
         {{dIcon "magnifying-glass"}}

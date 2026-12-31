@@ -1,0 +1,304 @@
+// Category, tag and group editors share the name/style picker. Keep the
+// swatch and text on one surface, with separate keyboard focus targets.
+.d-name-style-input {
+  background: var(--vn-hover);
+  border-radius: var(--d-input-border-radius);
+
+  .d-name-style-input__trigger.btn {
+    --d-button-default-border: 1px solid transparent;
+    --d-button-default-bg-color: transparent;
+    --d-button-default-bg-color--hover: var(--vn-soft);
+    border-radius: var(--d-input-border-radius);
+    box-shadow: none;
+  }
+
+  input.form-kit__control-input:not([aria-invalid="true"]) {
+    // FormKit sets an important border shorthand on these inputs.
+    border-color: transparent !important;
+    background-color: transparent;
+    border-radius: var(--d-input-border-radius);
+  }
+}
+
+.d-name-style-input__panel,
+.admin-interface .setting-value {
+  .d-color-input__prefix {
+    border-color: transparent;
+    background: var(--vn-hover);
+    color: var(--vn-dim);
+  }
+
+  input.d-color-input__hex:not([aria-invalid="true"]) {
+    border-color: transparent !important;
+    background: var(--vn-hover);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  .d-color-input__picker[type="color"] {
+    --d-button-border-radius: 999px;
+    border-color: transparent;
+    background: var(--vn-hover);
+  }
+}
+
+.edit-category-page {
+  .category-breadcrumb
+    .select-kit.combo-box.category-drop.has-selection
+    .category-drop-header,
+  .edit-category-tab .select-kit .select-kit-header,
+  .edit-category-tab .d-multi-select-trigger {
+    background: var(--vn-hover);
+    border-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--vn-accent);
+    }
+  }
+
+  .category-type-selector .d-multi-select-trigger__selected-item {
+    background: var(--vn-raised);
+    border-radius: 999px;
+  }
+
+  .--radio-cards .form-kit__inline-radio {
+    background: var(--vn-hover);
+    border-radius: var(--d-border-radius-large);
+    box-sizing: border-box;
+    padding: var(--space-1);
+    gap: var(--space-1);
+
+    .form-kit__control-radio-label:not(.--disabled, .--locked) {
+      border-radius: 999px;
+      border-color: transparent;
+
+      &:hover {
+        background: var(--vn-hover);
+        border-color: transparent;
+      }
+
+      &:has(input:checked) {
+        background: light-dark(
+          var(--vn-raised),
+          color-mix(in srgb, var(--vn-accent) 14%, var(--vn-raised))
+        );
+        color: var(--vn-accent);
+        box-shadow: 0 1px 3px var(--vn-line);
+      }
+
+      &:has(:focus-visible) {
+        outline: 2px solid var(--vn-accent);
+      }
+    }
+  }
+}
+
+.edit-category-page,
+.admin-interface {
+  .d-floating-control-bar {
+    background: var(--vn-raised);
+    border-color: var(--vn-line);
+    border-radius: var(--d-border-radius-large);
+    box-shadow: var(--vn-shadow);
+  }
+
+  .d-floating-control-bar .btn,
+  .edit-category-tab .form-kit__button,
+  .admin-site-settings-filter-controls .btn-default,
+  .setting-controls .btn {
+    --d-button-default-bg-color: var(--vn-hover);
+    --d-button-default-bg-color--hover: var(--vn-soft);
+    --d-button-default-border: 1px solid transparent;
+    --d-button-default-border--hover: 1px solid transparent;
+    border-radius: 999px;
+  }
+}
+
+.admin-interface {
+  input.admin-site-settings-filter-controls__input {
+    border-color: transparent;
+    background-color: var(--vn-hover);
+    border-radius: 999px;
+  }
+
+  // The settings rail and detail pane share a fixed percentage split. Inset
+  // links without widening the column or its mobile drawer counterpart.
+  .admin-nav.admin-site-settings-category-nav {
+    padding-block-start: 0.75rem;
+    padding-inline-end: 0.75rem;
+
+    .admin-site-settings-category-nav__item a {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .admin-site-settings-category-nav__item:hover {
+    background: transparent;
+  }
+
+  .admin-site-settings-category-nav__item a {
+    border-radius: var(--d-border-radius);
+
+    &.active {
+      color: var(--vn-accent);
+      background: var(--vn-soft);
+    }
+  }
+
+  .setting-controls__ok {
+    --vn-action-color: var(--success);
+  }
+
+  .setting-controls__cancel {
+    --vn-action-color: var(--danger);
+  }
+
+  .setting-controls .btn:is(.setting-controls__ok, .setting-controls__cancel) {
+    color: color-mix(in srgb, var(--vn-action-color) 66%, var(--primary));
+    background: color-mix(in srgb, var(--vn-action-color) 12%, transparent);
+    border-color: transparent;
+    box-shadow: none;
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--vn-action-color) 21%, transparent);
+    }
+
+    .d-icon {
+      color: currentcolor;
+    }
+  }
+}
+
+// Admin list pages share the page heading, overflow tabs and filter controls.
+.admin-interface {
+  .admin-controls:has(+ .admin-nav .nav-stacked) {
+    margin-block-end: 0.375rem;
+  }
+
+  .form-templates__editor,
+  .form-templates__quick-insert-field-buttons {
+    row-gap: 0.375rem;
+  }
+
+  .d-page-header .d-nav-submenu {
+    border: 0;
+    background: var(--vn-hover);
+    padding: 0.25rem;
+    border-radius: 1.5rem;
+
+    .d-nav-submenu__tabs {
+      gap: 0.25rem;
+
+      > li > a {
+        border-radius: 999px;
+        font-weight: 510;
+        color: var(--vn-dim);
+
+        &.active {
+          color: var(--vn-accent);
+          background: var(--vn-raised);
+          box-shadow: inset 0 0 0 1px var(--vn-line);
+          font-weight: 590;
+        }
+
+        &:focus-visible {
+          outline-offset: -2px;
+        }
+      }
+    }
+  }
+
+  .d-page-action-button,
+  .d-filter-controls__reset {
+    border-radius: 999px;
+  }
+
+  .admin-users__header-export-users.btn-primary {
+    color: var(--vn-accent);
+    border-color: transparent;
+    background: var(--vn-soft);
+    box-shadow: none;
+
+    &:hover:not(:disabled) {
+      background: var(--tertiary-low);
+    }
+  }
+
+  .d-page-subheader__title {
+    font-weight: 610;
+    letter-spacing: -0.02em;
+  }
+}
+
+// Keep a single fill behind both the filter and its leading search glyph.
+.admin-interface .d-filter-controls .filter-input-container,
+.users-directory input.filter-name {
+  border-radius: 999px;
+  background-color: var(--vn-hover);
+  border-color: transparent;
+  padding-inline: 0.75rem;
+
+  &:focus-within {
+    border-color: var(--vn-accent);
+    box-shadow: var(--vn-field-ring);
+  }
+
+  .d-icon {
+    margin-inline-start: 0;
+  }
+
+  .filter-input {
+    background: transparent;
+    min-width: 0;
+  }
+}
+
+// Paint whole subgrid rows instead of individual cells, so optional columns,
+// bulk checkboxes and the narrow stacked layout keep their native alignment.
+:is(.admin-users-list, .users-directory) .directory-table {
+  --table-border-color: transparent;
+
+  .directory-table__column-header {
+    color: var(--vn-dim);
+    font-size: 0.875rem;
+    font-weight: 530;
+  }
+
+  .directory-table__body {
+    row-gap: 0.375rem;
+  }
+
+  .directory-table__row {
+    border-radius: 0.875rem;
+    background-color: color-mix(in srgb, var(--primary) 4%, transparent);
+    font-variant-numeric: tabular-nums;
+
+    &:is(:hover, :focus-within, .me, :has(input:checked)) {
+      background-color: var(--vn-soft);
+    }
+
+    &.me .directory-table__cell {
+      background-color: transparent;
+    }
+  }
+
+  .admin-users-list__username {
+    color: var(--primary);
+    font-weight: 590;
+
+    &:is(:hover, :focus-visible) {
+      color: var(--vn-accent);
+    }
+  }
+
+  @container directory-table (width > 47em) {
+    .directory-table__cell:first-child {
+      padding-inline-start: 0.875rem;
+    }
+
+    .directory-table__cell:last-child {
+      padding-inline-end: 0.875rem;
+    }
+  }
+}

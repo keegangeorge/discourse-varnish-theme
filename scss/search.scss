@@ -83,6 +83,8 @@
   // The input row already supplies the inset around the field.
   .d-modal__container {
     padding-block: 0;
+    background-color: var(--vn-menu-glass);
+    backdrop-filter: var(--vn-glass-filter);
 
     @media (width >= 48rem) {
       border-radius: var(--d-border-radius-large);
@@ -90,7 +92,7 @@
   }
 
   .command-center__input-group {
-    background: var(--vn-page);
+    background-color: color-mix(in srgb, var(--vn-page) 65%, transparent);
     border-color: var(--vn-line);
 
     &:focus-within {
@@ -100,14 +102,47 @@
     }
   }
 
+  .command-center__group-label,
+  .command-center__item-subtitle {
+    color: color-mix(in srgb, var(--primary) 87%, var(--secondary));
+  }
+
   .command-center__item {
     width: calc(100% - 1rem);
     margin-inline: 0.5rem;
     padding-inline: 0.5rem;
     border-radius: var(--d-border-radius);
+
+    // Arrow keys move the selection without moving the pointer. Only
+    // illuminate the active result, never a second row under a parked mouse.
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+      &.is-selected:hover {
+        background-image: radial-gradient(
+          ellipse 14rem 4rem at var(--vn-glow-x) var(--vn-glow-y),
+          color-mix(in srgb, var(--vn-accent) 16%, transparent),
+          transparent
+        );
+        transition:
+          --vn-glow-x 110ms ease-out,
+          --vn-glow-y 110ms ease-out;
+      }
+    }
   }
 
-  .command-center__item.is-selected .command-center__item-icon {
-    color: var(--vn-accent);
+  .command-center__item.is-selected {
+    .command-center__item-icon {
+      color: var(--vn-accent);
+    }
+
+    .command-center__item-subtitle {
+      color: var(--primary);
+    }
   }
+}
+
+// Only separate floating results. The combined header menu pads its own input.
+:is(.vn-welcome, .d-header)
+  .search-menu-container.menu-panel-results
+  .search-menu-panel {
+  margin-block-start: 0.5rem;
 }

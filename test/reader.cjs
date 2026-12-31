@@ -72,7 +72,7 @@ async function check(page, base) {
     );
   const positions = await geometry();
   const assertFeeds = async () => {
-    await visible(".vn-feeds .category-breadcrumb");
+    await visible(".vn-feeds .category-breadcrumb__category-selector");
     assert.equal(
       await page.locator("#main-outlet .category-breadcrumb:visible").count(),
       0
@@ -97,18 +97,66 @@ async function check(page, base) {
     }
   };
   await assertFeeds();
-  assert.equal(await page.locator(".vn-feeds .personalized").count(), 0);
-  const hot = page.locator('.vn-feeds__links a[href$="/hot"]');
+  const feeds = page.locator(".vn-feeds__links-trigger");
+  const firstRow = page.locator(".vn-row").first();
+  await firstRow.waitFor();
+  const tags = page
+    .locator(".vn-feeds :is(.tag-drop-header, .breadcrumb-tag-trigger)")
+    .first();
+  if (await tags.isVisible()) {
+    const caret = tags.locator(".angle-icon, .d-select__caret");
+    const closed = await caret.boundingBox();
+    await tags.click();
+    await page
+      .locator(".tag-drop.is-expanded, .breadcrumb-tag-trigger.-expanded")
+      .first()
+      .waitFor();
+    assert.deepEqual(
+      await caret.boundingBox(),
+      closed,
+      "Opening Tags moved the caret"
+    );
+    await page.keyboard.press("Escape");
+    await page
+      .locator(".tag-drop.is-expanded, .breadcrumb-tag-trigger.-expanded")
+      .first()
+      .waitFor({ state: "hidden" });
+    assert.deepEqual(
+      await caret.boundingBox(),
+      closed,
+      "Closing Tags moved the caret"
+    );
+  }
+  const rowTop = (await firstRow.boundingBox()).y;
+  await feeds.hover();
+  assert.equal(
+    (await firstRow.boundingBox()).y,
+    rowTop,
+    "Hover moved the list"
+  );
+  await feeds.click();
+  await visible(".vn-feed-menu .latest a.active");
+  assert.equal(await page.locator(".vn-feed-menu .personalized").count(), 0);
+  const hot = page.locator('.vn-feed-menu a[href$="/hot"]');
   if (await hot.count()) {
+    const surface = () =>
+      hot.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const idle = await surface();
+    await hot.hover();
+    assert.notEqual(await surface(), idle, "Feed choices need a hover state");
     await hot.click();
     await page.waitForURL(`${base}/hot`);
-    await visible('.vn-feeds__links a.active[href$="/hot"]');
+    await feeds.click();
+    await visible('.vn-feed-menu a.active[href$="/hot"]');
     await assertFeeds();
-    await page.locator('.vn-feeds__links a[href$="/latest"]').click();
+    await page.locator('.vn-feed-menu a[href$="/latest"]').click();
     await page.waitForURL(`${base}/latest`);
-    await visible('.vn-feeds__links a.active[href$="/latest"]');
+    await feeds.click();
+    await visible('.vn-feed-menu a.active[href$="/latest"]');
     console.log("Feed navigation and desktop geometry passed");
   }
+  await page.keyboard.press("Escape");
+  await page.locator(".vn-feed-menu").waitFor({ state: "hidden" });
   const rail = page.locator(".sidebar-wrapper .sidebar-container");
   const toggle = await page
     .locator(".header-sidebar-toggle button")
@@ -168,8 +216,16 @@ async function check(page, base) {
       document.querySelector(".sidebar-container").offsetWidth > width + 40,
     collapsed.width
   );
+  // A filter on the container prevents the inline palette from blurring
+  // the links behind it. The sidebar backing must be its own layer.
+  assert.equal(
+    await rail.evaluate((el) => getComputedStyle(el).backdropFilter),
+    "none"
+  );
   assert.notEqual(
-    await rail.evaluate((el) => getComputedStyle(el).backgroundColor),
+    await rail.evaluate(
+      (el) => getComputedStyle(el, "::before").backgroundColor
+    ),
     "rgba(0, 0, 0, 0)"
   );
   assert.equal(await marker(), "none");
@@ -240,7 +296,17 @@ async function check(page, base) {
     }),
     "The main topic list keeps starter avatars inside rounded rows"
   );
-  await visible("#navigation-bar .nav-item_latest");
+  await visible(".vn-focus .navigation-container .vn-feeds__links-trigger");
+  if (await page.locator("#navigation-bar .nav-item_categories").count()) {
+    await feeds.click();
+    await visible('.vn-feed-menu a[href$="/categories"]');
+    await page.keyboard.press("Escape");
+    await page.locator(".vn-feed-menu").waitFor({ state: "hidden" });
+  }
+  assert.equal(
+    await page.locator("#navigation-bar .nav-item_latest:visible").count(),
+    0
+  );
   assert.equal(page.url(), feedUrl);
   assert.equal(
     await page.locator(".vn-browser, .vn-index, .topic-post").count(),
@@ -320,6 +386,21 @@ async function check(page, base) {
   await visible(".vn-row[aria-current]");
   assert.equal(await page.locator(".vn-dock").count(), 0);
   const filter = page.locator(".vn-search input");
+  await filter.hover();
+  await page.waitForFunction(() => {
+    const field = document.querySelector(".vn-search");
+    return (
+      field.style.getPropertyValue("--vn-glow-x") &&
+      getComputedStyle(field).backgroundImage.includes("radial-gradient")
+    );
+  });
+  const glow = () =>
+    filter.evaluate((el) =>
+      el.closest(".vn-search").style.getPropertyValue("--vn-glow-x")
+    );
+  const last = await glow();
+  await page.mouse.move(600, 20);
+  assert.equal(await glow(), last, "Leaving the filter moved its glow");
   await filter.fill("varnish-no-match-9730201");
   await visible(".vn-browser__rows p");
   assert.equal(await page.locator(".vn-row").count(), 0);
@@ -456,13 +537,18 @@ async function check(page, base) {
 // a topic marks it read, but this never submits feedback or changes methods.
 async function checkPersonalized(page, base) {
   page.setDefaultTimeout(8000);
-  const feed = page.locator('.vn-feeds__links a[href$="/personalized"]');
+  const feed = page.locator('.vn-feed-menu a[href$="/personalized"]');
   const native = page.locator("#navigation-bar .nav-item_personalized:visible");
   await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
+  const feeds = page.locator(".vn-feeds__links-trigger");
+  await feeds.click();
   await feed.waitFor();
   assert.equal(await native.count(), 0);
   await feed.click();
-  await page.locator(".vn-browser .personalized.active").waitFor();
+  await page.waitForURL(`${base}/personalized`);
+  await feeds.click();
+  await page.locator(".vn-feed-menu .personalized.active").waitFor();
+  await page.keyboard.press("Escape");
   assert.equal(await native.count(), 0);
   const list = page.locator(".personalized-feed-list a.title");
   const rows = page.locator(".vn-row a.title");
@@ -510,7 +596,10 @@ async function checkPersonalized(page, base) {
       .locator(`.vn-row[aria-current] a.title[data-topic-id="${id}"]`)
       .waitFor();
   }
+  await feeds.click();
+  await feed.waitFor();
   assert.equal(await feed.getAttribute("aria-current"), "page");
+  await page.keyboard.press("Escape");
   assert.deepEqual((await ids(rows)).slice(0, ranked.length), ranked);
   await selectLayout(page, "list");
   await list.first().waitFor();
@@ -523,40 +612,67 @@ async function checkPersonalized(page, base) {
   console.log("Personalized feed navigation, ranking and return passed");
 }
 
+async function openSort(page, canSelect) {
+  await page.locator(".vn-sort-trigger").click();
+  await page.locator(".vn-sort-option").first().waitFor();
+  assert.equal(await page.locator(".vn-sort-menu .vn-bulk-toggle").count(), 0);
+  assert.equal(
+    await page.locator(".vn-feeds .vn-bulk-toggle").count(),
+    canSelect ? 1 : 0
+  );
+}
+
+async function startSelection(page) {
+  await page.locator(".vn-feeds .vn-bulk-toggle").click();
+}
+
 async function checkBrowser(page, base, staff = false) {
   page.setDefaultTimeout(8000);
   await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
   const sort = async (column) => {
-    await page.locator(".vn-sort-trigger").click();
+    await openSort(page, staff);
     await page.locator(`.vn-sort-option[data-order="${column}"]`).click();
   };
-  const toggle = page.locator(".vn-bulk-toggle");
   await page.locator(".vn-row a.title").first().waitFor();
-  if (!staff) {
-    assert.equal(await toggle.count(), 0);
-  }
   await sort("posts");
   await page.waitForURL((url) => url.searchParams.get("order") === "posts");
   await sort("posts");
   await page.waitForURL((url) => url.searchParams.get("ascending") === "true");
   await sort("posters");
   await page.waitForURL((url) => url.searchParams.get("order") === "posters");
-  await page.locator(".vn-sort-trigger").click();
+  await openSort(page, staff);
   await page
     .locator('.vn-sort-option[data-order="posters"][aria-pressed="true"]')
     .waitFor();
   await page.locator('.vn-sort-option[data-order="default"]').click();
   await page.waitForURL(`${base}/latest`);
   if (staff) {
+    await page.keyboard.press("Shift+KeyB");
+    await page.locator(".vn-select-done").waitFor();
+    await page.keyboard.press("Shift+KeyB");
+    await page.locator(".vn-select-done").waitFor({ state: "hidden" });
     // Exercise the real menu but never execute a moderation action.
-    await toggle.click();
+    await startSelection(page);
     const checks = page.locator(".vn-row__check input");
     await checks.first().click();
     await checks.nth(2).click({ modifiers: ["Shift"] });
     assert.equal(await page.locator(".vn-row input:checked").count(), 3);
-    await page
-      .locator(".vn-selection .bulk-select-topics-dropdown-trigger")
-      .click();
+    const actions = page.locator(
+      ".vn-selection .bulk-select-topics-dropdown-trigger"
+    );
+    const first = page.locator(".vn-row").first();
+    const bounds = async () => [
+      await actions.boundingBox(),
+      await first.boundingBox(),
+    ];
+    const idle = await bounds();
+    await actions.hover();
+    assert.deepEqual(
+      await bounds(),
+      idle,
+      "Hovering bulk actions moved the list"
+    );
+    await actions.click();
     await page.locator(".dropdown-menu .update-notifications").click();
     await page.locator(".d-modal .notification-level-radio").first().waitFor();
     await page.keyboard.press("Escape");
@@ -567,15 +683,89 @@ async function checkBrowser(page, base, staff = false) {
       await page.locator(".vn-row input:checked").count(),
       await checks.count()
     );
-    await toggle.click();
+    await page.locator(".vn-bulk-toggle").click();
   }
   await page.locator(".vn-row a.title").first().click();
   await page.locator(".vn-row[aria-current]").waitFor();
+  assert.equal(await page.locator(".vn-browser button.bulk-select").count(), 0);
   const topic = await page
     .locator(".vn-row[aria-current] .title")
     .getAttribute("data-topic-id");
+  const row = page
+    .locator(".post-stream > .post--regular .post__row:has(> .post__body)")
+    .first();
+  await row.waitFor();
+  const avatar = row.locator(".topic-avatar img.avatar").first();
+  await avatar.scrollIntoViewIfNeeded();
+  const bounds = () =>
+    row.evaluate((el) => {
+      const post = el.closest(".topic-post");
+      return [
+        el,
+        el.querySelector(".topic-avatar"),
+        el.querySelector(".post__body"),
+        el.querySelector(".post-controls"),
+        post.nextElementSibling,
+      ]
+        .filter(Boolean)
+        .map((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return [x, y, width, height];
+        });
+    });
+  const resting = await bounds();
+  await avatar.hover();
+  assert.deepEqual(
+    await bounds(),
+    resting,
+    "Hover moved the post or its neighbor"
+  );
+  await page.mouse.move(600, 20);
+  assert.deepEqual(
+    await bounds(),
+    resting,
+    "Leaving the post moved the stream"
+  );
+  if (staff) {
+    await avatar.click();
+    const card = page.locator(".user-card .card-content");
+    await card.waitFor();
+    await card.hover();
+    await page.waitForFunction(() => {
+      const { style } = document.querySelector(".user-card");
+      return ["--vn-glow-x", "--vn-glow-y"].every((name) =>
+        style.getPropertyValue(name)
+      );
+    });
+    const position = () =>
+      card.evaluate((el) => {
+        const { style } = el.closest(".user-card");
+        return [
+          style.getPropertyValue("--vn-glow-x"),
+          style.getPropertyValue("--vn-glow-y"),
+        ];
+      });
+    const lastPosition = await position();
+    await page.mouse.move(1, 1);
+    assert.deepEqual(
+      await position(),
+      lastPosition,
+      "Leaving the card reset its glow"
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => {
+      const { style } = document.querySelector(".user-card");
+      return (
+        !style.getPropertyValue("--vn-glow-x") &&
+        !style.getPropertyValue("--vn-glow-y")
+      );
+    });
+    await page.keyboard.press("Escape");
+    await card.waitFor({ state: "hidden" });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
   await sort("created");
-  await page.locator('.vn-browser__heading a[href*="order=created"]').waitFor();
+  await page.locator('.vn-back[href*="order=created"]').waitFor();
   assert.ok(new URL(page.url()).pathname.split("/").includes(topic));
   console.log(
     `Split list sorting and ${staff ? "bulk selection" : "guest permissions"} passed`
@@ -644,7 +834,10 @@ async function checkNew(page, base) {
   });
   await page.waitForURL(`${base}/new?subset=replies`);
   await dismiss.waitFor();
-  assert.equal(await page.locator(".vn-feeds .new").count(), 0);
+  await page.locator(".vn-feeds__links-trigger").click();
+  await page.locator(".vn-feed-menu").waitFor();
+  assert.equal(await page.locator(".vn-feed-menu .new").count(), 0);
+  await page.keyboard.press("Escape");
   assert.equal(await page.locator(".dismiss-container-top:visible").count(), 0);
   const search = page.locator(".vn-search input");
   await search.fill("filter");
@@ -655,14 +848,14 @@ async function checkNew(page, base) {
   await page.locator(".vn-row[aria-current]").waitFor();
   // The retained list URL gains a sort key after the subset. Returning to
   // discovery can reorder those parameters and redirect the transition.
-  await page.locator(".vn-sort-trigger").click();
+  await openSort(page, true);
   await page.locator('.vn-sort-option[data-order="created"]').click();
-  await page.locator('.vn-browser__heading a[href*="order=created"]').waitFor();
+  await page.locator('.vn-back[href*="order=created"]').waitFor();
   const selectedId = await page
     .locator(".vn-row a.title")
     .first()
     .getAttribute("data-topic-id");
-  await page.locator(".vn-bulk-toggle").click();
+  await startSelection(page);
   await page.locator(".vn-row__check input").first().click();
   await page.locator(".vn-dismiss .d-combo-button-menu").click();
   const action = page.locator(".dismiss-new-stop-tracking");

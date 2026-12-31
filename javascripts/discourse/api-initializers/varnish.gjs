@@ -1,3 +1,4 @@
+import { registerDestructor } from "@ember/destroyable";
 import { settings, themePrefix } from "virtual:theme";
 import Sections from "discourse/components/sidebar/sections";
 import SwitchPanelButtons from "discourse/components/sidebar/switch-panel-buttons";
@@ -15,10 +16,12 @@ import { i18n } from "discourse-i18n";
 import BrowsePane from "../components/browse-pane.gjs";
 import ContextPane from "../components/context-pane.gjs";
 import DiscoveryHeading from "../components/discovery-heading.gjs";
+import FeedNavigation from "../components/feed-navigation.gjs";
 import RailMarkers from "../components/rail-markers.gjs";
 import Controls, { TopicDetails } from "../components/reading-controls.gjs";
 import ReplyDock from "../components/reply-dock.gjs";
 import TopicBrowser from "../components/topic-browser.gjs";
+import followPointer, { trackControls } from "../lib/follow-pointer.js";
 import Reader from "../lib/reader.js";
 
 // Match CategoriesDisplay so paginated sites keep loading at the end of
@@ -74,11 +77,24 @@ export default apiInitializer((api) => {
     });
     return selects;
   });
+  api.renderInOutlet(
+    "before-user-card-content",
+    <template>
+      <span hidden {{followPointer card=true}}></span>
+    </template>
+  );
+  api.renderInOutlet(
+    "before-panel-body",
+    <template>
+      <span hidden {{followPointer panel=true}}></span>
+    </template>
+  );
   api.renderInOutlet("discovery-navigation-bar-above", DiscoveryHeading);
   // On direct visits to feeds outside top_menu, the mobile menu defaults to
   // its first entry. Add just the active feed, using core's permission checks.
   const site = api.container.lookup("service:site");
   const router = api.container.lookup("service:router");
+  registerDestructor(router, trackControls());
   api.registerValueTransformer("navigation-items", ({ value, context }) => {
     const { filterType, category, tag } = context;
     if (
@@ -148,6 +164,14 @@ export default apiInitializer((api) => {
   }
   if (settings.enable_split_view) {
     const reader = new Reader(api);
+    api.renderInOutlet(
+      "after-breadcrumbs",
+      <template>
+        {{#if (and reader.focused reader.showDirectory)}}
+          <FeedNavigation @reader={{reader}} />
+        {{/if}}
+      </template>
+    );
     api.renderInOutlet(
       "after-sidebar-sections",
       <template>

@@ -3,13 +3,59 @@ import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
+import { themePrefix } from "virtual:theme";
 import BreadCrumbs from "discourse/components/bread-crumbs";
 import NavigationItem from "discourse/components/navigation-item";
 import NewListHeaderControls from "discourse/components/topic-list/new-list-header-controls";
+import DMenu from "discourse/float-kit/components/d-menu";
 import { filterTypeForMode } from "discourse/lib/filter-mode";
 import getURL from "discourse/lib/get-url";
 import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
+import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import { i18n } from "discourse-i18n";
+import { navigateMenu } from "../lib/navigate-menu.js";
+
+// Core owns each filter's visibility, URL and live counts.
+const FeedGroup = <template>
+  <DMenu
+    @autofocus={{true}}
+    @identifier={{@identifier}}
+    @placement="bottom-start"
+    @triggerClass="btn-flat vn-feed-trigger {{if @selected 'is-selected'}}"
+  >
+    <:trigger>
+      <span>{{or @selected.displayName @label}}</span>
+      {{dIcon "angle-down"}}
+    </:trigger>
+    <:content as |menu|>
+      <DDropdownMenu
+        class="vn-feed-menu"
+        {{on "click" menu.close}}
+        {{on "keydown" navigateMenu}}
+      >
+        {{#each @items as |item|}}
+          <NavigationItem
+            @category={{@category}}
+            @content={{item}}
+            @filterMode={{@mode}}
+          />
+        {{/each}}
+        {{#if @extras.length}}
+          <li class="dropdown-menu__divider" role="separator"></li>
+          {{#each @extras as |item|}}
+            <NavigationItem
+              @category={{@category}}
+              @content={{item}}
+              @filterMode={{@mode}}
+            />
+          {{/each}}
+        {{/if}}
+      </DDropdownMenu>
+    </:content>
+  </DMenu>
+</template>;
 
 export default class FeedNavigation extends Component {
   @service currentUser;
@@ -95,6 +141,43 @@ export default class FeedNavigation extends Component {
     return items;
   }
 
+  @cached
+  get extraItems() {
+    const nav = this.args.reader.feedNavigation;
+    if (
+      !nav ||
+      nav.category?.id !== this.category?.id ||
+      nav.tag?.id !== this.tag?.id ||
+      nav.tag?.slug !== this.tag?.slug
+    ) {
+      return [];
+    }
+    const names = new Set(this.items.map((item) => item.name));
+    // Focus hides the native tabs and has no Browse pane. Keep the index
+    // link when core supplied it, even on sites with a short category list.
+    if (!this.args.reader.focused) {
+      names.add("categories");
+    }
+    return nav.items.filter((item) => !names.has(item.name));
+  }
+
+  get activeMode() {
+    // A plugin can force a query on Latest to be the active filter.
+    return this.activeExtra ? null : this.mode;
+  }
+
+  get activeExtra() {
+    return this.extraItems.find((item) => item.active);
+  }
+
+  get activeFeed() {
+    if (this.activeExtra) {
+      return this.activeExtra;
+    }
+    const type = filterTypeForMode(this.mode);
+    return this.items.find((item) => item.filterType === type);
+  }
+
   get subsetCounts() {
     const state = this.topicTrackingState;
     state.get("messageCount");
@@ -121,6 +204,14 @@ export default class FeedNavigation extends Component {
 
   <template>
     <div class="vn-feeds" {{didInsert @reader.ensureCategories}}>
+      {{#if (and @browser @reader.topic)}}
+        <a
+          aria-label={{i18n (themePrefix "varnish.list")}}
+          class="vn-back"
+          href={{@reader.sourceUrl}}
+          title={{i18n (themePrefix "varnish.list")}}
+        >{{dIcon "arrow-left"}}</a>
+      {{/if}}
       <BreadCrumbs
         @additionalTags={{this.router.currentRoute.attributes.additionalTags}}
         @categories={{@reader.categories}}
@@ -129,16 +220,17 @@ export default class FeedNavigation extends Component {
         @tag={{this.tag}}
       />
       {{#unless this.router.currentRoute.attributes.additionalTags}}
-        <ul class="vn-feeds__links">
-          {{#each this.items as |item|}}
-            <NavigationItem
-              @category={{this.category}}
-              @content={{item}}
-              @filterMode={{this.mode}}
-            />
-          {{/each}}
-        </ul>
+        <FeedGroup
+          @category={{this.category}}
+          @extras={{this.extraItems}}
+          @identifier="vn-feeds__links"
+          @items={{this.items}}
+          @label={{i18n (themePrefix "varnish.topics")}}
+          @mode={{this.activeMode}}
+          @selected={{this.activeFeed}}
+        />
       {{/unless}}
+      {{yield}}
       {{#if
         (and @reader.showHome this.discovery.currentTopicList.topics.length)
       }}

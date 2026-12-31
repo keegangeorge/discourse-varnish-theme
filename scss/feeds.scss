@@ -1,6 +1,6 @@
-// Older core renders the list directly. Newer core wraps it in an overflow
-// scroller. Keep either container when a plugin contributes its own links.
-$feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, .nav-item_unread, .nav-item_categories, .nav-item_unseen, .nav-item_bookmarks, .nav-item_read, .nav-item_posted, .nav-item_personalized)";
+// Core gives registered filters a nav-item_ class. Keep unrelated controls
+// from the extra-nav-item outlet, including their overflow wrapper.
+$feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
 
 @media screen and (width >= 68rem) {
   body:has(.vn-feeds) .list-controls .navigation-container {
@@ -13,7 +13,7 @@ $feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, 
     }
   }
 
-  body:has(.vn-feeds__links) .list-controls .navigation-container {
+  body:has(.vn-feeds__links-trigger) .list-controls .navigation-container {
     #navigation-bar > li#{$feed-tabs},
     > #navigation-bar:not(:has(> li:not(#{$feed-tabs}))),
     > .horizontal-overflow-nav:has(#navigation-bar):not(
@@ -86,39 +86,59 @@ $feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, 
 
 .vn-feeds {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.25rem;
   min-width: 0;
   font-size: 0.875rem;
 
   .category-breadcrumb {
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    --d-nav-border-color--active: transparent;
+    display: contents;
     margin: 0;
     padding: 0;
+    list-style: none;
 
     > li {
-      flex: 1 1 6rem;
+      order: 3;
       min-width: 0;
+      max-width: 100%;
       margin: 0;
     }
 
-    // Keep the parent on its own row, with Subcategories and Tags below.
-    &.--has-subcategory > li:has(.category-breadcrumb__category-selector) {
-      flex-basis: 100%;
-    }
-
-    > li:has(.category-breadcrumb__subcategory-selector) {
-      flex-basis: 8.75rem;
-    }
-
     :is(.combo-box-header, .d-select__trigger) {
+      display: flex;
+      gap: 0.375rem;
+      align-items: center;
+      justify-content: flex-start;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--vn-dim);
+      font-size: 0.875rem;
+      padding: 0.3rem 0.4rem;
+      min-height: 2rem;
+      width: fit-content;
+      max-width: 100%;
+      border-radius: 0.625rem;
+
+      &:hover,
+      &:focus-visible,
+      &[aria-expanded="true"] {
+        background: var(--vn-hover);
+        color: var(--primary);
+      }
+
+      .select-kit-header-wrapper {
+        gap: 0.5rem;
+        min-width: 0;
+      }
+
       .badge-category__wrapper,
       .badge-category,
       .d-select__value,
-      .d-select__placeholder {
+      .d-select__placeholder,
+      .selected-name {
         min-width: 0;
         max-width: 100%;
       }
@@ -126,75 +146,361 @@ $feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, 
       .badge-category__name,
       .selected-name .name,
       .d-select__placeholder {
-        white-space: normal;
-        overflow-wrap: anywhere;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      // SelectKit swaps the SVG on expand; DSelect rotates the same SVG.
+      // Keep one centered down chevron in both cases, without rotating padding.
+      :is(.angle-icon, .d-select__caret) {
+        flex: none;
+        width: 1em;
+        height: 1em;
+        padding: 0;
+        rotate: none;
+        margin: 0;
+        font-size: 0.75rem;
+      }
+
+      .d-icon-angle-right {
+        transform: rotate(90deg);
       }
     }
 
-    .select-kit,
-    .d-select__trigger {
+    .select-kit {
       min-width: 0;
       max-width: 100%;
-      width: 100%;
-    }
-
-    .combo-box-header,
-    .d-select__trigger {
-      background: var(--vn-raised);
-      border-color: var(--vn-line);
-      min-height: 2.25rem;
-      font-size: 0.875rem;
     }
   }
 
-  &__links,
   &__subsets {
     display: flex;
-    margin: 0;
-    list-style: none;
-    padding: 0.2rem;
-    border-radius: 0.75rem;
-    border: 1px solid var(--vn-line);
-    background: color-mix(in srgb, var(--primary) 3%, transparent);
-    gap: 0.125rem;
+    align-items: center;
     flex-wrap: wrap;
+    padding: 0;
+    list-style: none;
+    gap: 0.125rem;
+    margin: 0;
+    min-width: 0;
 
-    li,
     button {
-      flex: 1 1 auto;
       margin: 0;
-    }
-
-    li a,
-    button {
+      min-width: 0;
       display: block;
       font-size: 0.825rem;
       font-weight: 520;
       line-height: 1.4;
       color: var(--vn-dim);
       text-align: center;
-      padding: 0.35rem 0.4rem;
-      border-radius: 0.52rem;
-      white-space: nowrap;
+      padding: 0.4rem 0.5rem;
+      border-radius: 100vmax;
+      overflow-wrap: anywhere;
 
       &:hover,
       &:focus-visible {
         color: var(--primary);
-        background-color: var(--vn-hover);
+        background: var(--vn-hover);
       }
 
       &.active {
-        color: var(--primary);
-        background: var(--vn-raised);
-        box-shadow:
-          0 1px 4px #0002,
-          inset 0 0 0 1px var(--vn-line);
+        color: color-mix(in srgb, var(--vn-accent) 70%, var(--primary));
+        font-weight: 620;
+        background: var(--vn-soft);
+
+        @media (forced-colors: active) {
+          text-decoration: underline;
+        }
       }
     }
   }
 
   .period-chooser .selected-name {
     font-size: 0.95rem;
+  }
+
+  // Keep the active category readable as the path grows. The pickers own
+  // the breadcrumb behavior, including permission icons and nested categories.
+  .category-breadcrumb
+    > li:has(
+      .category-breadcrumb__category-selector,
+      .category-breadcrumb__subcategory-selector
+    ) {
+    order: 0;
+    flex: 0 1 auto;
+    min-width: 0;
+
+    :is(.combo-box-header, .d-select__trigger),
+    .badge-category__name,
+    .d-select__placeholder,
+    .selected-name {
+      font-size: 0.9375rem;
+      font-weight: 570;
+      letter-spacing: -0.015em;
+      color: var(--primary);
+    }
+
+    &:has(~ li .category-breadcrumb__subcategory-selector) {
+      flex-shrink: 2;
+
+      .badge-category__name {
+        color: var(--vn-dim);
+        font-size: 0.875rem;
+        font-weight: 510;
+      }
+    }
+  }
+
+  .vn-back {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 2rem;
+    color: var(--vn-nav-icon);
+    border-radius: 0.6rem;
+
+    &:hover {
+      background: var(--vn-hover);
+    }
+  }
+
+  .vn-feeds__subsets,
+  .period-chooser {
+    order: 5;
+    flex-basis: 100%;
+  }
+
+  &:has(.vn-feed-trigger)::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  // Core's hover border otherwise moves the entire list by two pixels.
+  .btn:is(.vn-feed-trigger, .vn-gist-layout),
+  .vn-bulk-toggle {
+    box-sizing: border-box;
+    min-height: 2rem;
+    border: 0;
+    padding: 0.25rem 0.5rem;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 540;
+    border-radius: 0.625rem;
+    color: var(--vn-dim);
+    background: transparent;
+    max-width: 100%;
+    min-width: 0;
+    order: 2;
+
+    span {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .d-icon {
+      margin: 0;
+      color: var(--vn-nav-icon);
+      font-size: 0.9375rem;
+    }
+
+    .d-icon-angle-down {
+      font-size: 0.6875rem;
+    }
+
+    &.is-selected {
+      background: var(--vn-soft);
+      color: var(--primary);
+    }
+
+    &:is(:hover, :focus-visible, :active, [aria-expanded="true"]) {
+      border: 0;
+      color: var(--primary);
+      background: var(--vn-hover);
+    }
+
+    &.vn-feed-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) {
+      background: color-mix(in srgb, var(--vn-accent) 16%, transparent);
+
+      .d-icon {
+        color: var(--vn-accent);
+      }
+    }
+
+    &.vn-feed-trigger:focus-visible {
+      outline: 2px solid var(--vn-accent);
+      outline-offset: -2px;
+    }
+
+    &.vn-gist-layout {
+      order: 0;
+      flex-shrink: 0;
+      margin-inline-start: auto;
+      gap: 0.3rem;
+
+      .d-icon-discourse-table-sparkles {
+        color: var(--vn-accent);
+      }
+    }
+
+    &:is(.vn-sort-trigger, .vn-bulk-toggle) {
+      order: 4;
+      margin-inline-start: auto;
+    }
+
+    &.vn-bulk-toggle {
+      flex: none;
+    }
+
+    &.vn-sort-trigger ~ .vn-bulk-toggle {
+      margin-inline-start: 0;
+    }
+  }
+}
+
+.vn-browser > .vn-feeds,
+.vn-index > .vn-feeds {
+  container: feed-header / inline-size;
+  reading-flow: flex-visual;
+
+  .category-breadcrumb
+    > li:has(
+      .category-breadcrumb__category-selector,
+      .category-breadcrumb__subcategory-selector
+    ) {
+    flex-basis: 0;
+    flex-grow: 1;
+  }
+
+  .category-breadcrumb
+    > li:has(~ li .category-breadcrumb__subcategory-selector) {
+    flex-grow: 0.95;
+  }
+
+  .category-breadcrumb.--has-subcategory {
+    :is(.combo-box-header, .d-select__trigger) {
+      padding-inline: 0.25rem;
+    }
+
+    .select-kit-header-wrapper {
+      gap: 0.25rem;
+    }
+  }
+
+  .vn-feeds__links-trigger.btn {
+    max-width: 47%;
+  }
+
+  // Preserve the current category and a usable parent picker instead of
+  // truncating both names down to a couple of letters beside Back.
+  @container feed-header (width < 18rem) {
+    .category-breadcrumb
+      > li:has(~ li .category-breadcrumb__subcategory-selector) {
+      flex: 0 0 auto;
+
+      .badge-category__name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+      }
+    }
+
+    .vn-back {
+      width: 1.625rem;
+    }
+
+    .btn.vn-feed-trigger,
+    .category-breadcrumb :is(.combo-box-header, .d-select__trigger) {
+      padding-inline: 0.25rem;
+      gap: 0.25rem;
+    }
+
+    .vn-feeds__links-trigger.btn {
+      max-width: 41%;
+    }
+  }
+}
+
+// Focus has no second pane. Keep the same pickers inline with New Topic.
+.vn-focus .navigation-container .vn-feeds {
+  gap: 0.625rem;
+  reading-flow: flex-visual;
+
+  &::before {
+    content: none;
+  }
+}
+
+.vn-browser__filter {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  .vn-search {
+    flex: 1;
+    min-width: 0;
+
+    input {
+      text-overflow: ellipsis;
+    }
+  }
+
+  &:has(.vn-browser__heading) .vn-search {
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+  }
+}
+
+.vn-feed-menu.dropdown-menu > li > a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--primary);
+  padding: 0.5rem 0.75rem;
+  min-width: 10rem;
+  font-size: 0.875rem;
+  font-weight: 490;
+  font-variant-numeric: tabular-nums;
+
+  &:is(:hover, :focus-visible) {
+    background: var(--vn-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--vn-accent);
+    outline-offset: -2px;
+  }
+
+  &.active {
+    background: var(--vn-soft);
+    font-weight: 560;
+
+    &:is(:hover, :focus-visible) {
+      background: var(--d-selected-hover);
+    }
+
+    &::after {
+      content: "";
+      width: 0.32rem;
+      height: 0.6rem;
+      margin-inline-start: auto;
+      margin-inline-end: 0.25rem;
+      border: solid var(--vn-accent);
+      border-width: 0 0.11rem 0.11rem 0;
+      transform: translateY(-0.125rem) rotate(45deg);
+    }
+  }
+}
+
+.vn-sort-menu.dropdown-menu {
+  min-width: 13rem;
+
+  .dropdown-menu__item > .btn {
+    font-size: 0.875rem;
   }
 }
 
@@ -275,12 +581,8 @@ $feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, 
   overflow-wrap: anywhere;
 }
 
-.vn-feeds .category-breadcrumb .select-kit-header .selected-name {
-  min-width: 0;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .vn-feeds__links a,
+  .vn-feed-trigger,
   .vn-feeds__subsets button,
   .vn-suggestions .badge-category__name {
     transition:

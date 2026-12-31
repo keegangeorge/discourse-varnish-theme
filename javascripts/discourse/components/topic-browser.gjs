@@ -22,7 +22,8 @@ import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import BrowserSort from "./browser-sort.gjs";
+import followPointer from "../lib/follow-pointer.js";
+import BrowserView, { PreviewMenu } from "./browser-view.gjs";
 import FeedNavigation from "./feed-navigation.gjs";
 import NewFeedDismiss from "./new-feed-dismiss.gjs";
 import PaneResizer from "./pane-resizer.gjs";
@@ -317,11 +318,6 @@ export default class TopicBrowser extends Component {
   }
 
   @action
-  setLayout(layout) {
-    this.gists.setPreference(layout);
-  }
-
-  @action
   start() {
     const { reader } = this.args;
     if (!reader.showHome && !reader.list && !reader.loading) {
@@ -357,62 +353,37 @@ export default class TopicBrowser extends Component {
             data-selecting={{if this.selecting "true"}}
             {{didInsert this.start}}
           >
-            <div class="vn-browser__heading">
-              <a
-                href={{@reader.sourceUrl}}
-                title={{@reader.sourceCategory.name}}
-              >{{or
-                  @reader.sourceCategory.name
-                  (i18n (themePrefix "varnish.topics"))
-                }}</a>
-              {{#if
-                (and this.canSort (not this.selecting) (not @reader.loading))
-              }}
-                <BrowserSort @reader={{@reader}} />
+            <FeedNavigation @browser={{true}} @reader={{@reader}}>
+              {{#if this.gists}}
+                <PreviewMenu
+                  @expanded={{this.expanded}}
+                  @gists={{this.gists}}
+                />
               {{/if}}
-              {{#if (and this.bulk (or this.selecting this.rows.length))}}
+              {{#if this.selecting}}
                 <button
-                  aria-pressed={{if this.selecting "true" "false"}}
-                  class="vn-bulk-toggle {{if @reader.showHome 'bulk-select'}}"
-                  title={{i18n "topics.bulk.toggle"}}
+                  class="vn-bulk-toggle vn-select-done
+                    {{if @reader.showHome 'bulk-select'}}"
                   type="button"
                   {{on "click" this.bulk.toggleBulkSelect}}
-                >{{dIcon "list-check"}}</button>
+                >{{i18n (themePrefix "varnish.done")}}</button>
+              {{else if this.canSort}}
+                <BrowserView @reader={{@reader}} />
+                {{#if (and this.rows.length this.bulk)}}
+                  <button
+                    aria-label={{i18n (themePrefix "varnish.select_topics")}}
+                    class="btn btn-flat vn-bulk-toggle
+                      {{if @reader.showHome 'bulk-select'}}"
+                    disabled={{@reader.loading}}
+                    title={{i18n (themePrefix "varnish.select_topics")}}
+                    type="button"
+                    {{on "click" this.bulk.toggleBulkSelect}}
+                  >{{dIcon "list-check"}}</button>
+                {{/if}}
               {{/if}}
-              {{#if @reader.topic}}<TopicDetails @reader={{@reader}} />{{/if}}
-              {{#if this.canCreate}}
-                <button
-                  title={{i18n (themePrefix "varnish.new")}}
-                  type="button"
-                  {{on "click" this.create}}
-                >{{dIcon "far-pen-to-square"}}</button>
-              {{/if}}
-            </div>
-            <FeedNavigation @reader={{@reader}} />
+            </FeedNavigation>
             {{#if this.feed}}
               <FeedMethods @feed={{this.feed}} />
-            {{/if}}
-            {{#if this.gists}}
-              <div class="vn-segments vn-gist-layout">
-                <button
-                  aria-pressed={{if this.expanded "false" "true"}}
-                  type="button"
-                  {{on "click" (fn this.setLayout "table")}}
-                >{{i18n
-                    "discourse_ai.summarization.topic_list_layout.button.compact"
-                  }}</button>
-                <button
-                  aria-pressed={{if this.expanded "true" "false"}}
-                  title={{i18n
-                    "discourse_ai.summarization.topic_list_layout.button.expanded_description"
-                  }}
-                  type="button"
-                  {{on "click" (fn this.setLayout "table-ai")}}
-                ><span>{{dIcon "discourse-table-sparkles"}}
-                    {{i18n
-                      "discourse_ai.summarization.topic_list_layout.button.expanded"
-                    }}</span></button>
-              </div>
             {{/if}}
             {{#if this.selecting}}
               <div class="vn-selection">
@@ -462,20 +433,35 @@ export default class TopicBrowser extends Component {
                 {{/if}}
               </div>
             {{else if (not this.emptyFeed)}}
-              <label class="vn-search">
-                {{dIcon "magnifying-glass"}}
-                <input
-                  aria-label={{i18n (themePrefix "varnish.filter")}}
-                  placeholder={{i18n (themePrefix "varnish.filter")}}
-                  type="search"
-                  value={{@reader.query}}
-                  {{on "input" this.filter}}
-                />
-              </label>
+              <div class="vn-browser__filter">
+                <label class="vn-search">
+                  {{dIcon "magnifying-glass"}}
+                  <input
+                    aria-label={{i18n (themePrefix "varnish.filter")}}
+                    placeholder={{i18n (themePrefix "varnish.filter")}}
+                    type="search"
+                    value={{@reader.query}}
+                    {{on "input" this.filter}}
+                  />
+                </label>
+                {{#if @reader.topic}}
+                  <div class="vn-browser__heading">
+                    <TopicDetails @reader={{@reader}} />
+                    {{#if this.canCreate}}
+                      <button
+                        title={{i18n (themePrefix "varnish.new")}}
+                        type="button"
+                        {{on "click" this.create}}
+                      >{{dIcon "far-pen-to-square"}}</button>
+                    {{/if}}
+                  </div>
+                {{/if}}
+              </div>
             {{/if}}
             <div
               aria-busy={{@reader.loading}}
               class="vn-browser__rows"
+              {{followPointer rows=true}}
               {{retireRead
                 (unless this.selecting @reader.newFeed.retired)
                 this.rows
