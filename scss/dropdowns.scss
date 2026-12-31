@@ -155,7 +155,8 @@
   }
 
   [class$="__description"] {
-    color: var(--vn-dim);
+    // Secondary text can sit over a dark image beneath light glass.
+    color: color-mix(in srgb, var(--primary) 65%, var(--vn-dim));
     font-size: 0.84375rem;
     font-weight: 420;
     line-height: 1.42;
@@ -241,7 +242,7 @@
   }
 
   .select-kit-filter.is-expanded:not(.is-hidden) {
-    background: var(--vn-hover);
+    background-color: var(--vn-hover);
     border-radius: 0.6875rem;
     margin: 0.375rem;
     width: calc(100% - 0.75rem);
@@ -324,33 +325,35 @@
   margin-inline: 0.375rem;
 }
 
-// Blur the outside of the menu: the animated wrapper isolates its children
-// from the page behind them. Keep the inner frame opaque without blur.
-@supports (backdrop-filter: blur(1px)) {
-  .desktop-view {
-    --vn-menu-blur: blur(18px) saturate(125%);
-    --vn-menu-fill: color-mix(in srgb, var(--vn-raised) 92%, transparent);
+// FloatKit animates its outer wrapper, which isolates the children from
+// the page behind it. Blur that wrapper and tint only the inner surface.
+// Profile cards have their own artwork and pointer lighting.
+.fk-d-menu:not(
+  [data-identifier="usercard"],
+  [data-identifier="category-card"],
+  [data-identifier="group-card"]
+) {
+  border-radius: var(--vn-menu-radius, 1rem);
+  backdrop-filter: var(--vn-glass-filter);
 
-    @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
-      --vn-menu-blur: none;
-      --vn-menu-fill: var(--vn-raised);
-    }
-
-    .fk-d-menu:has(.dropdown-menu, .d-select__panel),
-    .fk-d-menu[data-identifier="post-text-selection-toolbar"] {
-      border-radius: var(--vn-menu-radius, 1rem);
-      backdrop-filter: var(--vn-menu-blur);
-
-      > .fk-d-menu__inner-content {
-        background-color: var(--vn-menu-fill);
-      }
-    }
-
-    .select-kit.is-expanded .select-kit-body {
-      backdrop-filter: var(--vn-menu-blur);
-      background-color: var(--vn-menu-fill);
-    }
+  > .fk-d-menu__inner-content {
+    background-color: var(--vn-glass-fill);
   }
+}
+
+// Standalone menus paint their own backing. Leave slide-in drawers and
+// modal sheets alone and don't blur an autocomplete nested inside a DMenu.
+.select-kit.is-expanded .select-kit-body,
+.autocomplete:not(.fk-d-menu .autocomplete),
+.menu-panel.drop-down,
+.menu-panel.search-menu-panel:not(.slide-in) {
+  background-color: var(--vn-glass-fill);
+  backdrop-filter: var(--vn-glass-filter);
+}
+
+.search-menu-container .search-menu-panel .results,
+.user-menu.menu-panel.drop-down .menu-tabs-container {
+  background-color: transparent;
 }
 
 // Keep the floating selection toolbar quieter than the text underneath it.

@@ -1,3 +1,4 @@
+import { registerDestructor } from "@ember/destroyable";
 import { settings, themePrefix } from "virtual:theme";
 import Sections from "discourse/components/sidebar/sections";
 import SwitchPanelButtons from "discourse/components/sidebar/switch-panel-buttons";
@@ -20,7 +21,7 @@ import RailMarkers from "../components/rail-markers.gjs";
 import Controls, { TopicDetails } from "../components/reading-controls.gjs";
 import ReplyDock from "../components/reply-dock.gjs";
 import TopicBrowser from "../components/topic-browser.gjs";
-import followPointer from "../lib/follow-pointer.js";
+import followPointer, { trackInputs } from "../lib/follow-pointer.js";
 import Reader from "../lib/reader.js";
 
 // Match CategoriesDisplay so paginated sites keep loading at the end of
@@ -87,6 +88,7 @@ export default apiInitializer((api) => {
   // its first entry. Add just the active feed, using core's permission checks.
   const site = api.container.lookup("service:site");
   const router = api.container.lookup("service:router");
+  registerDestructor(router, trackInputs());
   api.registerValueTransformer("navigation-items", ({ value, context }) => {
     const { filterType, category, tag } = context;
     if (

@@ -418,7 +418,10 @@
   --d-hover: var(--vn-hover);
   border-color: var(--vn-line);
   box-shadow: var(--vn-shadow);
-  background-color: var(--vn-raised);
+
+  &:not(.drop-down) {
+    background-color: var(--vn-raised);
+  }
 
   &.drop-down {
     border-radius: 1rem;

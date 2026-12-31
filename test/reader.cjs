@@ -216,8 +216,16 @@ async function check(page, base) {
       document.querySelector(".sidebar-container").offsetWidth > width + 40,
     collapsed.width
   );
+  // A filter on the container prevents the inline palette from blurring
+  // the links behind it. The sidebar backing must be its own layer.
+  assert.equal(
+    await rail.evaluate((el) => getComputedStyle(el).backdropFilter),
+    "none"
+  );
   assert.notEqual(
-    await rail.evaluate((el) => getComputedStyle(el).backgroundColor),
+    await rail.evaluate(
+      (el) => getComputedStyle(el, "::before").backgroundColor
+    ),
     "rgba(0, 0, 0, 0)"
   );
   assert.equal(await marker(), "none");
@@ -372,6 +380,21 @@ async function check(page, base) {
   await visible(".vn-row[aria-current]");
   assert.equal(await page.locator(".vn-dock").count(), 0);
   const filter = page.locator(".vn-search input");
+  await filter.hover();
+  await page.waitForFunction(() => {
+    const field = document.querySelector(".vn-search");
+    return (
+      field.style.getPropertyValue("--vn-glow-x") &&
+      getComputedStyle(field).backgroundImage.includes("radial-gradient")
+    );
+  });
+  const glow = () =>
+    filter.evaluate((el) =>
+      el.closest(".vn-search").style.getPropertyValue("--vn-glow-x")
+    );
+  const last = await glow();
+  await page.mouse.move(600, 20);
+  assert.equal(await glow(), last, "Leaving the filter moved its glow");
   await filter.fill("varnish-no-match-9730201");
   await visible(".vn-browser__rows p");
   assert.equal(await page.locator(".vn-row").count(), 0);

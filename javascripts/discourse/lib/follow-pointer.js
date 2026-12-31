@@ -1,22 +1,34 @@
 import { modifier } from "ember-modifier";
 
-// Delegate across the topic list so loading more rows doesn't add listeners.
-// Cards and rows track both axes; the dock follows its top edge.
-export default modifier((anchor, _args, { card = false, rows = false }) => {
-  const element = card ? anchor.closest(".user-card") : anchor;
-  if (!element) {
-    return;
-  }
+// Search icons and clear buttons belong to the same painted field. Track
+// their wrapper so moving between them never restarts the gradient.
+const FIELD_WRAPPERS = [
+  ".vn-search",
+  ".search-input",
+  ".sidebar-search__input-container",
+  ".admin-search__input-group",
+  ".command-center__input-group",
+  ".filter-input-container",
+  ".select-kit-filter",
+  ".d-select__filter",
+  ".form-kit__control-password-wrapper",
+].join(",");
+const TEXT_FIELDS =
+  'textarea, input:is(:not([type]), [type="text"], [type="search"], [type="url"], [type="email"], [type="tel"], [type="number"], [type="password"])';
 
+function track(element, { rows, fields, vertical }) {
   const motion = window.matchMedia(
     "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)"
   );
   let frame;
+
   function move(event) {
     if (!motion.matches || event.pointerType === "touch") {
       return;
     }
-    const surface = rows ? event.target.closest(".vn-row") : element;
+    const surface = rows
+      ? event.target.closest(".vn-row")
+      : event.currentTarget;
     if (!surface) {
       return;
     }
@@ -28,7 +40,7 @@ export default modifier((anchor, _args, { card = false, rows = false }) => {
         "--vn-glow-x",
         percent((event.clientX - left) / width)
       );
-      if (card || rows) {
+      if (vertical) {
         surface.style.setProperty(
           "--vn-glow-y",
           percent((event.clientY - top) / height)
@@ -36,21 +48,69 @@ export default modifier((anchor, _args, { card = false, rows = false }) => {
       }
     });
   }
+
+  // Fields in menus and dialogs come and go. Bind on first entry rather
+  // than watching the document on every pointer move or scanning on render.
+  function enter(event) {
+    if (!motion.matches || event.pointerType === "touch") {
+      return;
+    }
+    const wrapper = event.target.closest(FIELD_WRAPPERS);
+    const input = event.target.matches(TEXT_FIELDS)
+      ? event.target
+      : wrapper?.querySelector(TEXT_FIELDS);
+    if (
+      !input ||
+      input.matches(":disabled, [readonly]") ||
+      input.closest(
+        ".vn-dock, .d-editor, .chat-composer, [aria-disabled='true']"
+      )
+    ) {
+      return;
+    }
+    const field = wrapper || input;
+    if (
+      !field.hasAttribute("data-vn-input-glow") &&
+      getComputedStyle(field).backgroundImage === "none"
+    ) {
+      field.setAttribute("data-vn-input-glow", "");
+      field.addEventListener("pointermove", move);
+    }
+  }
+
   // Keep the last in-bounds position on exit, including a pending frame.
-  // Reset only when the motion preference changes or the surface unmounts.
   function reset() {
     cancelAnimationFrame(frame);
-    const surfaces = rows ? element.querySelectorAll(".vn-row") : [element];
+    const selector = fields ? "[data-vn-input-glow]" : ".vn-row";
+    const surfaces =
+      fields || rows ? element.querySelectorAll(selector) : [element];
     for (const surface of surfaces) {
       surface.style.removeProperty("--vn-glow-x");
       surface.style.removeProperty("--vn-glow-y");
+      if (fields) {
+        surface.removeAttribute("data-vn-input-glow");
+        surface.removeEventListener("pointermove", move);
+      }
     }
   }
-  element.addEventListener("pointermove", move);
+  const type = fields ? "pointerover" : "pointermove";
+  const listener = fields ? enter : move;
+  element.addEventListener(type, listener);
   motion.addEventListener("change", reset);
   return () => {
     reset();
-    element.removeEventListener("pointermove", move);
+    element.removeEventListener(type, listener);
     motion.removeEventListener("change", reset);
   };
+}
+
+export function trackInputs() {
+  return track(document, { fields: true, vertical: true });
+}
+
+export default modifier((anchor, _args, { card = false, rows = false }) => {
+  const element = card ? anchor.closest(".user-card") : anchor;
+  if (element) {
+    return track(element, { rows, vertical: card || rows });
+  }
 });

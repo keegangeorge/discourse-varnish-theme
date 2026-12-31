@@ -105,3 +105,25 @@ body {
     background-color: var(--vn-raised);
   }
 }
+
+// Floating menus and the expanded navigation rail share one glass surface.
+// Use the selected Discourse palette, which can differ from the OS setting.
+body {
+  --vn-glass-fill: var(--vn-raised);
+  --vn-glass-filter: none;
+
+  @supports (backdrop-filter: blur(1px)) {
+    --vn-glass-fill: color-mix(in srgb, var(--vn-raised) 74%, transparent);
+    --vn-glass-filter: blur(20px) saturate(130%);
+
+    @container style(--scheme-type: light) {
+      --vn-glass-fill: color-mix(in srgb, var(--vn-raised) 56%, transparent);
+      --vn-glass-filter: blur(16px) saturate(135%);
+    }
+
+    @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+      --vn-glass-fill: var(--vn-raised);
+      --vn-glass-filter: none;
+    }
+  }
+}

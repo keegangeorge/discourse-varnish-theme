@@ -341,39 +341,23 @@
         width: var(--d-sidebar-width);
         box-shadow: var(--vn-shadow);
         border-end-end-radius: 1rem;
-        background-color: var(--vn-raised);
+        isolation: isolate;
+        background-color: transparent;
 
-        --d-sidebar-background: var(--vn-raised);
-        --d-sidebar-footer-fade: var(--vn-raised);
+        --d-sidebar-background: transparent;
+        --d-sidebar-footer-fade: transparent;
 
-        // Frost only the expanded overlay. Let the panel switch and footer
-        // share its backing instead of stacking translucent layers.
-        @supports (backdrop-filter: blur(1px)) {
-          background-color: color-mix(
-            in srgb,
-            var(--vn-raised) 74%,
-            transparent
-          );
-          backdrop-filter: blur(20px) saturate(130%);
-
-          --d-sidebar-background: transparent;
-          --d-sidebar-footer-fade: transparent;
-
-          // Follow the active Discourse palette, even when it differs from the OS.
-          @container style(--scheme-type: light) {
-            background-color: color-mix(
-              in srgb,
-              var(--vn-raised) 56%,
-              transparent
-            );
-            backdrop-filter: blur(16px) saturate(135%);
-          }
-
-          @media (forced-colors: active),
-            (prefers-reduced-transparency: reduce) {
-            background-color: var(--vn-raised);
-            backdrop-filter: none;
-          }
+        // Blur a sibling layer, not the container. Otherwise an inline
+        // palette cannot blur the Chat and Layout controls beneath it.
+        &::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          pointer-events: none;
+          border-radius: inherit;
+          background-color: var(--vn-glass-fill);
+          backdrop-filter: var(--vn-glass-filter);
         }
       }
     }
