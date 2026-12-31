@@ -336,8 +336,9 @@
       --vn-menu-fill: var(--vn-raised);
     }
 
-    .fk-d-menu:has(.dropdown-menu, .d-select__panel) {
-      border-radius: 1rem;
+    .fk-d-menu:has(.dropdown-menu, .d-select__panel),
+    .fk-d-menu[data-identifier="post-text-selection-toolbar"] {
+      border-radius: var(--vn-menu-radius, 1rem);
       backdrop-filter: var(--vn-menu-blur);
 
       > .fk-d-menu__inner-content {
@@ -348,6 +349,69 @@
     .select-kit.is-expanded .select-kit-body {
       backdrop-filter: var(--vn-menu-blur);
       background-color: var(--vn-menu-fill);
+    }
+  }
+}
+
+// Keep the floating selection toolbar quieter than the text underneath it.
+// Core handles positioning and stacks actions for narrow screens.
+.fk-d-menu[data-identifier="post-text-selection-toolbar"] {
+  --vn-menu-radius: 0.8125rem;
+
+  > .fk-d-menu__inner-content {
+    border-radius: var(--vn-menu-radius);
+  }
+
+  .quote-button .buttons {
+    gap: 0.125rem;
+    padding: 0.1875rem;
+
+    > .btn-flat {
+      min-height: 2.5rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.5625rem;
+      font-size: 0.875rem;
+      color: var(--primary-high);
+
+      .d-icon {
+        color: var(--vn-dim);
+      }
+
+      &.insert-quote {
+        color: var(--vn-accent);
+        background: var(--vn-soft);
+
+        .d-icon {
+          color: inherit;
+        }
+      }
+
+      &:is(:hover, :focus-visible) {
+        color: var(--primary);
+        background: var(--vn-hover);
+
+        .d-icon {
+          color: var(--vn-accent);
+        }
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--vn-accent);
+        outline-offset: -2px;
+      }
+
+      @media (hover: hover) and (pointer: fine) and (width > 420px) {
+        .desktop-view & {
+          min-height: 1.75rem;
+          padding-block: 0.125rem;
+          font-size: 0.8125rem;
+
+          &.no-text {
+            width: 1.75rem;
+            padding-inline: 0;
+          }
+        }
+      }
     }
   }
 }
