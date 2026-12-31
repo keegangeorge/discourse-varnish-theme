@@ -161,11 +161,7 @@ body:not(.has-ai-conversations-sidebar) #main-outlet .topic-map {
 // text column, not the viewport, so native timeline and sidebar widths work.
 .vn-dock.docked-composer {
   @media (prefers-reduced-motion: no-preference) {
-    transition: --vn-glow-x 300ms ease-out;
-
-    &:hover {
-      transition-duration: 110ms;
-    }
+    transition: --vn-glow-x 110ms ease-out;
   }
 
   --vn-post-inset: calc(

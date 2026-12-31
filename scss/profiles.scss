@@ -29,12 +29,8 @@
 
     @media (prefers-reduced-motion: no-preference) {
       transition:
-        --vn-glow-x 300ms ease-out,
-        --vn-glow-y 300ms ease-out;
-
-      &:hover {
-        transition-duration: 110ms;
-      }
+        --vn-glow-x 110ms ease-out,
+        --vn-glow-y 110ms ease-out;
     }
   }
 

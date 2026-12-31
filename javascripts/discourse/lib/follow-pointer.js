@@ -32,18 +32,18 @@ export default modifier((anchor, _args, { card = false }) => {
       }
     });
   }
+  // Keep the last in-bounds position on exit, including a pending frame.
+  // Reset only when the motion preference changes or the surface unmounts.
   function reset() {
     cancelAnimationFrame(frame);
     element.style.removeProperty("--vn-glow-x");
     element.style.removeProperty("--vn-glow-y");
   }
   element.addEventListener("pointermove", move);
-  element.addEventListener("pointerleave", reset);
   motion.addEventListener("change", reset);
   return () => {
     reset();
     element.removeEventListener("pointermove", move);
-    element.removeEventListener("pointerleave", reset);
     motion.removeEventListener("change", reset);
   };
 });

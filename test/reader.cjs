@@ -699,6 +699,21 @@ async function checkBrowser(page, base, staff = false) {
         style.getPropertyValue(name)
       );
     });
+    const position = () =>
+      card.evaluate((el) => {
+        const { style } = el.closest(".user-card");
+        return [
+          style.getPropertyValue("--vn-glow-x"),
+          style.getPropertyValue("--vn-glow-y"),
+        ];
+      });
+    const lastPosition = await position();
+    await page.mouse.move(1, 1);
+    assert.deepEqual(
+      await position(),
+      lastPosition,
+      "Leaving the card reset its glow"
+    );
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(() => {
       const { style } = document.querySelector(".user-card");
