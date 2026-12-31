@@ -620,9 +620,22 @@ async function checkBrowser(page, base, staff = false) {
     await checks.first().click();
     await checks.nth(2).click({ modifiers: ["Shift"] });
     assert.equal(await page.locator(".vn-row input:checked").count(), 3);
-    await page
-      .locator(".vn-selection .bulk-select-topics-dropdown-trigger")
-      .click();
+    const actions = page.locator(
+      ".vn-selection .bulk-select-topics-dropdown-trigger"
+    );
+    const first = page.locator(".vn-row").first();
+    const bounds = async () => [
+      await actions.boundingBox(),
+      await first.boundingBox(),
+    ];
+    const idle = await bounds();
+    await actions.hover();
+    assert.deepEqual(
+      await bounds(),
+      idle,
+      "Hovering bulk actions moved the list"
+    );
+    await actions.click();
     await page.locator(".dropdown-menu .update-notifications").click();
     await page.locator(".d-modal .notification-level-radio").first().waitFor();
     await page.keyboard.press("Escape");
