@@ -351,7 +351,7 @@
         @supports (backdrop-filter: blur(1px)) {
           background-color: color-mix(
             in srgb,
-            var(--vn-raised) 82%,
+            var(--vn-raised) 74%,
             transparent
           );
           backdrop-filter: blur(20px) saturate(130%);
