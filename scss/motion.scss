@@ -80,7 +80,14 @@
     transform: scale(0.955);
   }
 
-  :is(.vn-split, .vn-directory) .sidebar-container,
+  // Restore an opaque surface as soon as blur drops on collapse, so the
+  // underlying topic titles never show through the closing rail.
+  :is(.vn-split, .vn-directory) .sidebar-container {
+    transition:
+      width 200ms var(--vn-ease),
+      box-shadow 180ms ease;
+  }
+
   .vn-panel .sidebar-container::after,
   .vn-panel
     :is(.vn-rail-slot, .sidebar__panel-switch-button, .sidebar-footer-wrapper) {

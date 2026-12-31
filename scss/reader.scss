@@ -345,6 +345,26 @@
 
         --d-sidebar-background: var(--vn-raised);
         --d-sidebar-footer-fade: var(--vn-raised);
+
+        // Frost only the expanded overlay. Let the panel switch and footer
+        // share its backing instead of stacking translucent layers.
+        @supports (backdrop-filter: blur(1px)) {
+          background-color: color-mix(
+            in srgb,
+            var(--vn-raised) 82%,
+            transparent
+          );
+          backdrop-filter: blur(20px) saturate(130%);
+
+          --d-sidebar-background: transparent;
+          --d-sidebar-footer-fade: transparent;
+
+          @media (forced-colors: active),
+            (prefers-reduced-transparency: reduce) {
+            background-color: var(--vn-raised);
+            backdrop-filter: none;
+          }
+        }
       }
     }
   }
