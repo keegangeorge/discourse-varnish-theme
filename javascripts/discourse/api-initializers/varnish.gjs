@@ -20,6 +20,7 @@ import RailMarkers from "../components/rail-markers.gjs";
 import Controls, { TopicDetails } from "../components/reading-controls.gjs";
 import ReplyDock from "../components/reply-dock.gjs";
 import TopicBrowser from "../components/topic-browser.gjs";
+import followPointer from "../lib/follow-pointer.js";
 import Reader from "../lib/reader.js";
 
 // Match CategoriesDisplay so paginated sites keep loading at the end of
@@ -75,6 +76,12 @@ export default apiInitializer((api) => {
     });
     return selects;
   });
+  api.renderInOutlet(
+    "before-user-card-content",
+    <template>
+      <span hidden {{followPointer card=true}}></span>
+    </template>
+  );
   api.renderInOutlet("discovery-navigation-bar-above", DiscoveryHeading);
   // On direct visits to feeds outside top_menu, the mobile menu defaults to
   // its first entry. Add just the active feed, using core's permission checks.

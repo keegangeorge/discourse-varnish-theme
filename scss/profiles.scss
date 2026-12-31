@@ -6,6 +6,12 @@
   border-color: var(--vn-line);
 }
 
+@property --vn-glow-y {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
 .user-card {
   --card-width: min(33rem, calc(100vw - 2rem));
   --avatar-width: 4.25rem;
@@ -18,9 +24,27 @@
     border-radius: inherit;
   }
 
+  &.no-bg {
+    --vn-glow-x: 8%;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        --vn-glow-x 300ms ease-out,
+        --vn-glow-y 300ms ease-out;
+
+      &:hover {
+        transition-duration: 110ms;
+      }
+    }
+  }
+
   &.no-bg .card-content {
     background:
-      radial-gradient(ellipse 90% 9rem at 8% 0%, var(--vn-soft), transparent),
+      radial-gradient(
+        ellipse 75% 10rem at var(--vn-glow-x) var(--vn-glow-y, 0%),
+        var(--vn-soft),
+        transparent
+      ),
       var(--vn-raised);
   }
 

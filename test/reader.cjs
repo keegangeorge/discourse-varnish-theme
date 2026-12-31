@@ -688,6 +688,29 @@ async function checkBrowser(page, base, staff = false) {
     resting,
     "Leaving the post moved the stream"
   );
+  if (staff) {
+    await avatar.click();
+    const card = page.locator(".user-card .card-content");
+    await card.waitFor();
+    await card.hover();
+    await page.waitForFunction(() => {
+      const { style } = document.querySelector(".user-card");
+      return ["--vn-glow-x", "--vn-glow-y"].every((name) =>
+        style.getPropertyValue(name)
+      );
+    });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => {
+      const { style } = document.querySelector(".user-card");
+      return (
+        !style.getPropertyValue("--vn-glow-x") &&
+        !style.getPropertyValue("--vn-glow-y")
+      );
+    });
+    await page.keyboard.press("Escape");
+    await card.waitFor({ state: "hidden" });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
   await sort("created");
   await page.locator('.vn-back[href*="order=created"]').waitFor();
   assert.ok(new URL(page.url()).pathname.split("/").includes(topic));
