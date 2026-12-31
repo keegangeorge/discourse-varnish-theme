@@ -297,6 +297,12 @@ async function check(page, base) {
     "The main topic list keeps starter avatars inside rounded rows"
   );
   await visible(".vn-focus .navigation-container .vn-feeds__links-trigger");
+  if (await page.locator("#navigation-bar .nav-item_categories").count()) {
+    await feeds.click();
+    await visible('.vn-feed-menu a[href$="/categories"]');
+    await page.keyboard.press("Escape");
+    await page.locator(".vn-feed-menu").waitFor({ state: "hidden" });
+  }
   assert.equal(
     await page.locator("#navigation-bar .nav-item_latest:visible").count(),
     0
@@ -641,6 +647,10 @@ async function checkBrowser(page, base, staff = false) {
   await page.locator('.vn-sort-option[data-order="default"]').click();
   await page.waitForURL(`${base}/latest`);
   if (staff) {
+    await page.keyboard.press("Shift+KeyB");
+    await page.locator(".vn-select-done").waitFor();
+    await page.keyboard.press("Shift+KeyB");
+    await page.locator(".vn-select-done").waitFor({ state: "hidden" });
     // Exercise the real menu but never execute a moderation action.
     await startSelection(page);
     const checks = page.locator(".vn-row__check input");
@@ -677,6 +687,7 @@ async function checkBrowser(page, base, staff = false) {
   }
   await page.locator(".vn-row a.title").first().click();
   await page.locator(".vn-row[aria-current]").waitFor();
+  assert.equal(await page.locator(".vn-browser button.bulk-select").count(), 0);
   const topic = await page
     .locator(".vn-row[aria-current] .title")
     .getAttribute("data-topic-id");

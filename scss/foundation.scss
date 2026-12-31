@@ -112,6 +112,13 @@ body {
   --vn-glass-fill: var(--vn-raised);
   --vn-glass-filter: none;
 
+  // Text-heavy menus need a little more contrast over photos and posts.
+  --vn-menu-glass: color-mix(
+    in srgb,
+    var(--vn-raised) 40%,
+    var(--vn-glass-fill)
+  );
+
   @supports (backdrop-filter: blur(1px)) {
     --vn-glass-fill: color-mix(in srgb, var(--vn-raised) 74%, transparent);
     --vn-glass-filter: blur(20px) saturate(130%);

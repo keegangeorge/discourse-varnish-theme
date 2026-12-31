@@ -21,7 +21,7 @@ import RailMarkers from "../components/rail-markers.gjs";
 import Controls, { TopicDetails } from "../components/reading-controls.gjs";
 import ReplyDock from "../components/reply-dock.gjs";
 import TopicBrowser from "../components/topic-browser.gjs";
-import followPointer, { trackInputs } from "../lib/follow-pointer.js";
+import followPointer, { trackControls } from "../lib/follow-pointer.js";
 import Reader from "../lib/reader.js";
 
 // Match CategoriesDisplay so paginated sites keep loading at the end of
@@ -94,7 +94,7 @@ export default apiInitializer((api) => {
   // its first entry. Add just the active feed, using core's permission checks.
   const site = api.container.lookup("service:site");
   const router = api.container.lookup("service:router");
-  registerDestructor(router, trackInputs());
+  registerDestructor(router, trackControls());
   api.registerValueTransformer("navigation-items", ({ value, context }) => {
     const { filterType, category, tag } = context;
     if (

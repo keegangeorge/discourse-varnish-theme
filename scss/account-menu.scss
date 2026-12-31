@@ -14,14 +14,7 @@
     border-radius: 1rem;
     margin-block-start: 0.55rem;
     inset-inline-end: 0;
-
-    // The clear rows sit directly over posts and photos. Temper the rail
-    // glass without changing its blur or the opaque accessibility fallback.
-    background-color: color-mix(
-      in srgb,
-      var(--vn-raised) 40%,
-      var(--vn-glass-fill)
-    );
+    background-color: var(--vn-menu-glass);
   }
 
   .menu-tabs-container {

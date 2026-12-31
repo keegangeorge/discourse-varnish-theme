@@ -84,6 +84,36 @@ RSpec.describe "Core features" do
       end
     end
 
+    it "keeps sorting off a filtered list after a bulk refresh on a topic" do
+      skip "Discourse Assign is not loaded" unless SiteSetting.respond_to?(:assign_enabled)
+
+      SiteSetting.assign_enabled = true
+      SiteSetting.assigns_public = true
+      sign_in(Fabricate(:admin))
+      category = Fabricate(:category, custom_fields: { "enable_unassigned_filter" => "true" })
+      topic = Fabricate(:topic_with_op, category:)
+
+      resize_window(width: 1440) do
+        visit(category.url)
+        find(".vn-feeds__links-trigger").click
+        find(".vn-feed-menu .unassigned a").click
+        expect(page).to have_css(".vn-feeds__links-trigger", text: "Unassigned")
+        within(".vn-browser") { click_link(topic.title) }
+        expect(page).to have_css(".topic-post", text: topic.first_post.raw)
+        find(".vn-bulk-toggle").click
+        find(".vn-row__check input").click
+        find(".bulk-select-topics-dropdown-trigger").click
+        find(".dropdown-menu .update-notifications").click
+        modal = PageObjects::Modals::TopicBulkActions.new
+        modal.select_notification_level(NotificationLevels.all[:tracking])
+        modal.click_bulk_topics_confirm
+        expect(page).to have_no_css(".vn-select-done")
+        expect(page).to have_css(".vn-bulk-toggle:enabled")
+        expect(page).to have_css(".vn-row[aria-current]", text: topic.title)
+        expect(page).to have_no_css(".vn-sort-trigger")
+      end
+    end
+
     context "with Topic Voting" do
       fab!(:category)
       fab!(:voter, :user)

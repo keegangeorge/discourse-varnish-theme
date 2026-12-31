@@ -153,9 +153,12 @@ export default class FeedNavigation extends Component {
       return [];
     }
     const names = new Set(this.items.map((item) => item.name));
-    return nav.items.filter(
-      (item) => item.name !== "categories" && !names.has(item.name)
-    );
+    // Focus hides the native tabs and has no Browse pane. Keep the index
+    // link when core supplied it, even on sites with a short category list.
+    if (!this.args.reader.focused) {
+      names.add("categories");
+    }
+    return nav.items.filter((item) => !names.has(item.name));
   }
 
   get activeMode() {

@@ -24,9 +24,11 @@ export const BROWSER_ORDERS = [
 ];
 
 export function supportsBrowserSort(list) {
+  // A retained feed refreshed by the store skips the discovery route,
+  // which normally copies the request params into listParams.
   return (
     (!list.params?.order || BROWSER_ORDERS.includes(list.params.order)) &&
-    Object.keys(list.listParams || {}).every((key) =>
+    Object.keys(list.listParams ?? list.params ?? {}).every((key) =>
       ["period", "subset", "filter", "order", "ascending"].includes(key)
     )
   );

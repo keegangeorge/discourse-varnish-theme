@@ -14,10 +14,11 @@ const FIELD_WRAPPERS = [
   ".d-multi-select__search-container",
   ".form-kit__control-password-wrapper",
 ].join(",");
+const COMMAND_ITEM = ".command-center-modal .command-center__item";
 const TEXT_FIELDS =
   'textarea, input:is(:not([type]), [type="text"], [type="search"], [type="url"], [type="email"], [type="tel"], [type="number"], [type="password"])';
 
-function track(element, { selector, fields, vertical }) {
+function track(element, { selector, controls, vertical }) {
   const motion = window.matchMedia(
     "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)"
   );
@@ -50,10 +51,15 @@ function track(element, { selector, fields, vertical }) {
     });
   }
 
-  // Fields in menus and dialogs come and go. Bind on first entry rather
+  // Fields and command results come and go. Bind on first entry rather
   // than watching the document on every pointer move or scanning on render.
   function enter(event) {
     if (!motion.matches || event.pointerType === "touch") {
+      return;
+    }
+    const command = event.target.closest(COMMAND_ITEM);
+    if (command) {
+      command.addEventListener("pointermove", move);
       return;
     }
     const wrapper = event.target.closest(FIELD_WRAPPERS);
@@ -82,19 +88,21 @@ function track(element, { selector, fields, vertical }) {
   // Keep the last in-bounds position on exit, including a pending frame.
   function reset() {
     cancelAnimationFrame(frame);
-    const targets = fields ? "[data-vn-input-glow]" : selector;
+    const targets = controls
+      ? `[data-vn-input-glow], ${COMMAND_ITEM}`
+      : selector;
     const surfaces = targets ? element.querySelectorAll(targets) : [element];
     for (const surface of surfaces) {
       surface.style.removeProperty("--vn-glow-x");
       surface.style.removeProperty("--vn-glow-y");
-      if (fields) {
+      if (controls) {
         surface.removeAttribute("data-vn-input-glow");
         surface.removeEventListener("pointermove", move);
       }
     }
   }
-  const type = fields ? "pointerover" : "pointermove";
-  const listener = fields ? enter : move;
+  const type = controls ? "pointerover" : "pointermove";
+  const listener = controls ? enter : move;
   element.addEventListener(type, listener);
   motion.addEventListener("change", reset);
   return () => {
@@ -104,8 +112,8 @@ function track(element, { selector, fields, vertical }) {
   };
 }
 
-export function trackInputs() {
-  return track(document, { fields: true, vertical: true });
+export function trackControls() {
+  return track(document, { controls: true, vertical: true });
 }
 
 export default modifier((anchor, _args, { card, rows, panel }) => {
