@@ -359,6 +359,16 @@
           --d-sidebar-background: transparent;
           --d-sidebar-footer-fade: transparent;
 
+          // Follow the active Discourse palette, even when it differs from the OS.
+          @container style(--scheme-type: light) {
+            background-color: color-mix(
+              in srgb,
+              var(--vn-raised) 56%,
+              transparent
+            );
+            backdrop-filter: blur(16px) saturate(135%);
+          }
+
           @media (forced-colors: active),
             (prefers-reduced-transparency: reduce) {
             background-color: var(--vn-raised);
