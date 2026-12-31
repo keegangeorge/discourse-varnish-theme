@@ -26,7 +26,7 @@
   --nav-space: 0.75rem;
   align-items: center;
 
-  .category-breadcrumb .combo-box-header:not(:focus) {
+  > .category-breadcrumb .combo-box-header:not(:focus) {
     background: var(--vn-soft);
     border-color: var(--vn-line);
     border-radius: 0.65rem;

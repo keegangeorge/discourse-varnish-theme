@@ -28,10 +28,10 @@ RSpec.describe "Core features" do
       end
     end
 
-    it "keeps the selected feed when the topic pane switches between tabs and a menu" do
+    it "keeps the selected feed when resizing the topic pane" do
       resize_window(width: 1440) do
         visit("/latest")
-        expect(page).to have_css(".vn-feeds__links .latest a.active")
+        expect(page).to have_css(".vn-feeds__links-trigger", text: "Latest")
         find(".vn-browser .vn-resizer").send_keys(:home)
         find(".vn-feeds__links-trigger").click
         find(".vn-feed-menu .hot a").click
@@ -39,7 +39,8 @@ RSpec.describe "Core features" do
         expect(page).to have_no_css(".vn-feed-menu")
         expect(page).to have_no_css("#navigation-bar .nav-item_hot")
         find(".vn-browser .vn-resizer").send_keys(:enter)
-        expect(page).to have_css(".vn-feeds__links .hot a.active")
+        find(".vn-feeds__links-trigger").click
+        expect(page).to have_css(".vn-feed-menu .hot a.active")
       end
     end
 
@@ -53,13 +54,16 @@ RSpec.describe "Core features" do
 
       resize_window(width: 1440) do
         visit(category.url)
-        filter = ".vn-browser .unassigned a"
+        trigger = ".vn-browser .vn-feeds__extras-trigger"
+        filter = ".vn-feed-menu .unassigned a"
+        find(trigger).click
         find(filter).click
-        expect(page).to have_css("#{filter}[aria-current=page]")
+        expect(page).to have_css("#{trigger}.is-selected", text: "Unassigned")
         expect(page).to have_no_css("#navigation-bar .nav-item_unassigned")
-        expect(page).to have_no_css(".vn-browser .latest a.active")
+        expect(page).to have_no_css(".vn-browser .vn-feeds__links-trigger.is-selected")
         within(".vn-browser") { click_link(topic.title) }
         expect(page).to have_css(".topic-post", text: topic.first_post.raw)
+        find(trigger).click
         expect(page).to have_css("#{filter}[aria-current=page]")
       end
     end

@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { cached, tracked } from "@glimmer/tracking";
+import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -14,42 +14,32 @@ import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import { i18n } from "discourse-i18n";
 
-// Render each link once, whether it's a tab or a menu item. NavigationItem
-// owns live counts, visibility rules and the URL for each filter.
-const FeedLinks = <template>
-  {{#each @items as |item|}}
-    <NavigationItem
-      @category={{@category}}
-      @content={{item}}
-      @filterMode={{@mode}}
-    />
-  {{/each}}
-</template>;
-
+// Core owns each filter's visibility, URL and live counts.
 const FeedGroup = <template>
-  {{#if @compact}}
-    <DMenu
-      @autofocus={{true}}
-      @identifier={{@identifier}}
-      @placement="bottom-start"
-      @triggerClass="btn-flat vn-feed-trigger {{if @selected 'is-selected'}}"
-    >
-      <:trigger>
-        <span>{{or @selected.displayName @label}}</span>
-        {{dIcon "angle-down"}}
-      </:trigger>
-      <:content as |menu|>
-        <DDropdownMenu class="vn-feed-menu" {{on "click" menu.close}}>
-          {{yield}}
-        </DDropdownMenu>
-      </:content>
-    </DMenu>
-  {{else}}
-    <ul class={{@identifier}}>{{yield}}</ul>
-  {{/if}}
+  <DMenu
+    @autofocus={{true}}
+    @identifier={{@identifier}}
+    @placement="bottom-start"
+    @triggerClass="btn-flat vn-feed-trigger {{if @selected 'is-selected'}}"
+  >
+    <:trigger>
+      <span>{{or @selected.displayName @label}}</span>
+      {{dIcon "angle-down"}}
+    </:trigger>
+    <:content as |menu|>
+      <DDropdownMenu class="vn-feed-menu" {{on "click" menu.close}}>
+        {{#each @items as |item|}}
+          <NavigationItem
+            @category={{@category}}
+            @content={{item}}
+            @filterMode={{@mode}}
+          />
+        {{/each}}
+      </DDropdownMenu>
+    </:content>
+  </DMenu>
 </template>;
 
 export default class FeedNavigation extends Component {
@@ -58,8 +48,6 @@ export default class FeedNavigation extends Component {
   @service router;
   @service siteSettings;
   @service topicTrackingState;
-
-  @tracked compact = false;
 
   get onFeed() {
     return (
@@ -184,13 +172,6 @@ export default class FeedNavigation extends Component {
   }
 
   @action
-  measure([entry]) {
-    // The pane is resizable independently of the viewport.
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    this.compact = this.args.browser && entry.contentRect.width < 18 * rem;
-  }
-
-  @action
   changeSubset(subset) {
     this.router.replaceWith({ queryParams: { subset } });
   }
@@ -201,13 +182,7 @@ export default class FeedNavigation extends Component {
   }
 
   <template>
-    <div
-      class="vn-feeds
-        {{if @browser 'vn-feeds--browser'}}
-        {{if this.compact 'is-compact'}}"
-      {{didInsert @reader.ensureCategories}}
-      {{dOnResize this.measure}}
-    >
+    <div class="vn-feeds" {{didInsert @reader.ensureCategories}}>
       {{#if (and @browser @reader.topic)}}
         <a
           aria-label={{i18n (themePrefix "varnish.list")}}
@@ -226,30 +201,22 @@ export default class FeedNavigation extends Component {
       {{yield}}
       {{#unless this.router.currentRoute.attributes.additionalTags}}
         <FeedGroup
-          @compact={{this.compact}}
+          @category={{this.category}}
           @identifier="vn-feeds__links"
+          @items={{this.items}}
           @label={{i18n (themePrefix "varnish.topics")}}
+          @mode={{this.activeMode}}
           @selected={{this.activeFeed}}
-        >
-          <FeedLinks
-            @category={{this.category}}
-            @items={{this.items}}
-            @mode={{this.activeMode}}
-          />
-        </FeedGroup>
+        />
         {{#if this.extraItems.length}}
           <FeedGroup
-            @compact={{this.compact}}
+            @category={{this.category}}
             @identifier="vn-feeds__extras"
+            @items={{this.extraItems}}
             @label={{i18n (themePrefix "varnish.filters")}}
+            @mode={{this.mode}}
             @selected={{this.activeExtra}}
-          >
-            <FeedLinks
-              @category={{this.category}}
-              @items={{this.extraItems}}
-              @mode={{this.mode}}
-            />
-          </FeedGroup>
+          />
         {{/if}}
       {{/unless}}
       {{#if

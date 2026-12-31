@@ -97,18 +97,25 @@ async function check(page, base) {
     }
   };
   await assertFeeds();
-  assert.equal(await page.locator(".vn-feeds .personalized").count(), 0);
-  const hot = page.locator('.vn-feeds__links a[href$="/hot"]');
+  const feeds = page.locator(".vn-feeds__links-trigger");
+  await feeds.click();
+  await visible(".vn-feed-menu .latest a.active");
+  assert.equal(await page.locator(".vn-feed-menu .personalized").count(), 0);
+  const hot = page.locator('.vn-feed-menu a[href$="/hot"]');
   if (await hot.count()) {
     await hot.click();
     await page.waitForURL(`${base}/hot`);
-    await visible('.vn-feeds__links a.active[href$="/hot"]');
+    await feeds.click();
+    await visible('.vn-feed-menu a.active[href$="/hot"]');
     await assertFeeds();
-    await page.locator('.vn-feeds__links a[href$="/latest"]').click();
+    await page.locator('.vn-feed-menu a[href$="/latest"]').click();
     await page.waitForURL(`${base}/latest`);
-    await visible('.vn-feeds__links a.active[href$="/latest"]');
+    await feeds.click();
+    await visible('.vn-feed-menu a.active[href$="/latest"]');
     console.log("Feed navigation and desktop geometry passed");
   }
+  await page.keyboard.press("Escape");
+  await page.locator(".vn-feed-menu").waitFor({ state: "hidden" });
   const rail = page.locator(".sidebar-wrapper .sidebar-container");
   const toggle = await page
     .locator(".header-sidebar-toggle button")
@@ -240,7 +247,11 @@ async function check(page, base) {
     }),
     "The main topic list keeps starter avatars inside rounded rows"
   );
-  await visible("#navigation-bar .nav-item_latest");
+  await visible(".vn-focus .navigation-container .vn-feeds__links-trigger");
+  assert.equal(
+    await page.locator("#navigation-bar .nav-item_latest:visible").count(),
+    0
+  );
   assert.equal(page.url(), feedUrl);
   assert.equal(
     await page.locator(".vn-browser, .vn-index, .topic-post").count(),
@@ -456,13 +467,18 @@ async function check(page, base) {
 // a topic marks it read, but this never submits feedback or changes methods.
 async function checkPersonalized(page, base) {
   page.setDefaultTimeout(8000);
-  const feed = page.locator('.vn-feeds__links a[href$="/personalized"]');
+  const feed = page.locator('.vn-feed-menu a[href$="/personalized"]');
   const native = page.locator("#navigation-bar .nav-item_personalized:visible");
   await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
+  const feeds = page.locator(".vn-feeds__links-trigger");
+  await feeds.click();
   await feed.waitFor();
   assert.equal(await native.count(), 0);
   await feed.click();
-  await page.locator(".vn-browser .personalized.active").waitFor();
+  await page.waitForURL(`${base}/personalized`);
+  await feeds.click();
+  await page.locator(".vn-feed-menu .personalized.active").waitFor();
+  await page.keyboard.press("Escape");
   assert.equal(await native.count(), 0);
   const list = page.locator(".personalized-feed-list a.title");
   const rows = page.locator(".vn-row a.title");
@@ -644,7 +660,10 @@ async function checkNew(page, base) {
   });
   await page.waitForURL(`${base}/new?subset=replies`);
   await dismiss.waitFor();
-  assert.equal(await page.locator(".vn-feeds .new").count(), 0);
+  await page.locator(".vn-feeds__links-trigger").click();
+  await page.locator(".vn-feed-menu").waitFor();
+  assert.equal(await page.locator(".vn-feed-menu .new").count(), 0);
+  await page.keyboard.press("Escape");
   assert.equal(await page.locator(".dismiss-container-top:visible").count(), 0);
   const search = page.locator(".vn-search input");
   await search.fill("filter");
