@@ -22,6 +22,7 @@ import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import followPointer from "../lib/follow-pointer.js";
 import BrowserView, { PreviewMenu } from "./browser-view.gjs";
 import FeedNavigation from "./feed-navigation.gjs";
 import NewFeedDismiss from "./new-feed-dismiss.gjs";
@@ -458,6 +459,7 @@ export default class TopicBrowser extends Component {
             <div
               aria-busy={{@reader.loading}}
               class="vn-browser__rows"
+              {{followPointer rows=true}}
               {{retireRead
                 (unless this.selecting @reader.newFeed.retired)
                 this.rows

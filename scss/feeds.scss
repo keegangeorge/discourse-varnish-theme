@@ -321,6 +321,19 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
       background: var(--vn-hover);
     }
 
+    &.vn-feed-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) {
+      background: color-mix(in srgb, var(--vn-accent) 16%, transparent);
+
+      .d-icon {
+        color: var(--vn-accent);
+      }
+    }
+
+    &.vn-feed-trigger:focus-visible {
+      outline: 2px solid var(--vn-accent);
+      outline-offset: -2px;
+    }
+
     &.vn-gist-layout {
       order: 0;
       flex-shrink: 0;
@@ -453,9 +466,22 @@ $feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
   font-weight: 490;
   font-variant-numeric: tabular-nums;
 
+  &:is(:hover, :focus-visible) {
+    background: var(--vn-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--vn-accent);
+    outline-offset: -2px;
+  }
+
   &.active {
     background: var(--vn-soft);
     font-weight: 560;
+
+    &:is(:hover, :focus-visible) {
+      background: var(--d-selected-hover);
+    }
 
     &::after {
       content: "";

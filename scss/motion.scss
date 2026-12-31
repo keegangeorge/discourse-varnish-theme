@@ -53,7 +53,15 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .vn-row,
+  .vn-row {
+    transition:
+      --vn-glow-x 110ms ease-out,
+      --vn-glow-y 110ms ease-out,
+      background-color 180ms ease,
+      border-color 200ms ease,
+      box-shadow 220ms var(--vn-ease);
+  }
+
   .vn-segments :is(button, a),
   .vn-browser button,
   .vn-dock .d-editor-textarea-column,
