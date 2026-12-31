@@ -111,3 +111,10 @@
     color: var(--vn-accent);
   }
 }
+
+// Only separate floating results. The combined header menu pads its own input.
+:is(.vn-welcome, .d-header)
+  .search-menu-container.menu-panel-results
+  .search-menu-panel {
+  margin-block-start: 0.5rem;
+}
