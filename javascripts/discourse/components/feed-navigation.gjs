@@ -95,6 +95,28 @@ export default class FeedNavigation extends Component {
     return items;
   }
 
+  @cached
+  get extraItems() {
+    const nav = this.args.reader.feedNavigation;
+    if (
+      !nav ||
+      nav.category?.id !== this.category?.id ||
+      nav.tag?.id !== this.tag?.id ||
+      nav.tag?.slug !== this.tag?.slug
+    ) {
+      return [];
+    }
+    const names = new Set(this.items.map((item) => item.name));
+    return nav.items.filter(
+      (item) => item.name !== "categories" && !names.has(item.name)
+    );
+  }
+
+  get activeMode() {
+    // A plugin can force a query on Latest to be the active filter.
+    return this.extraItems.some((item) => item.active) ? null : this.mode;
+  }
+
   get subsetCounts() {
     const state = this.topicTrackingState;
     state.get("messageCount");
@@ -134,10 +156,21 @@ export default class FeedNavigation extends Component {
             <NavigationItem
               @category={{this.category}}
               @content={{item}}
-              @filterMode={{this.mode}}
+              @filterMode={{this.activeMode}}
             />
           {{/each}}
         </ul>
+        {{#if this.extraItems.length}}
+          <ul class="vn-feeds__extras">
+            {{#each this.extraItems as |item|}}
+              <NavigationItem
+                @category={{this.category}}
+                @content={{item}}
+                @filterMode={{this.mode}}
+              />
+            {{/each}}
+          </ul>
+        {{/if}}
       {{/unless}}
       {{#if
         (and @reader.showHome this.discovery.currentTopicList.topics.length)

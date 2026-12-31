@@ -26,6 +26,7 @@ export const BROWSER_ORDERS = [
 // One instance per Discourse app. Keep the current topic list in memory.
 export default class Reader {
   @tracked mode;
+  @tracked feedNavigation;
   @tracked sourceCategory;
   @tracked sourceTag;
   @tracked sourceNoSubcategories;
@@ -56,6 +57,20 @@ export default class Reader {
     this.site = api.container.lookup("service:site");
     this.discovery = api.container.lookup("service:discovery");
     registerDestructor(this.router, () => this.wide.teardown());
+    // Reuse the navigation models core built for the feed. Running plugin
+    // initializers a second time can trigger duplicate count requests.
+    api.registerValueTransformer("navigation-items", ({ value, context }) => {
+      if (!this.site.mobileView) {
+        schedule("afterRender", () => {
+          this.feedNavigation = {
+            category: context.category,
+            tag: context.tag,
+            items: value,
+          };
+        });
+      }
+      return value;
+    });
     // Preserve the exact discovery list (category, tag, filters and pagination),
     // rather than reconstructing it from a URL or fetching it a second time.
     api.onPageChange(() => {
@@ -219,13 +234,16 @@ export default class Reader {
     if (this.onRoute("personalized")) {
       return this.user?.can_use_personalized_feed;
     }
-    // Leave plugin-specific filters on the native table.
+    // Open and Unassigned are filtered topic lists, not custom table layouts.
     const filter = this.router.currentRoute.attributes?.filterType;
     return (
       ["latest", "new", "unread", "unseen", "hot", "top"].includes(filter) &&
       (!list.params?.order || BROWSER_ORDERS.includes(list.params.order)) &&
-      Object.keys(list.listParams || {}).every((key) =>
-        ["period", "subset", "filter", "order", "ascending"].includes(key)
+      Object.entries(list.listParams || {}).every(
+        ([key, value]) =>
+          ["period", "subset", "filter", "order", "ascending"].includes(key) ||
+          (key === "status" && value === "open") ||
+          (key === "assigned" && value === "nobody")
       )
     );
   }

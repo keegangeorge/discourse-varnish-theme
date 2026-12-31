@@ -1,6 +1,6 @@
-// Older core renders the list directly. Newer core wraps it in an overflow
-// scroller. Keep either container when a plugin contributes its own links.
-$feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, .nav-item_unread, .nav-item_categories, .nav-item_unseen, .nav-item_bookmarks, .nav-item_read, .nav-item_posted, .nav-item_personalized)";
+// Core gives registered filters a nav-item_ class. Keep unrelated controls
+// from the extra-nav-item outlet, including their overflow wrapper.
+$feed-tabs: ':is([class^="nav-item_"], [class*=" nav-item_"])';
 
 @media screen and (width >= 68rem) {
   body:has(.vn-feeds) .list-controls .navigation-container {
@@ -13,7 +13,9 @@ $feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, 
     }
   }
 
-  body:has(.vn-feeds__links) .list-controls .navigation-container {
+  body:has(.vn-feeds__links > li, .vn-feeds__extras > li)
+    .list-controls
+    .navigation-container {
     #navigation-bar > li#{$feed-tabs},
     > #navigation-bar:not(:has(> li:not(#{$feed-tabs}))),
     > .horizontal-overflow-nav:has(#navigation-bar):not(
@@ -193,6 +195,46 @@ $feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, 
     }
   }
 
+  &__extras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: -0.375rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      min-width: 0;
+      margin: 0;
+    }
+
+    a {
+      display: block;
+      padding: 0.375rem 0.625rem;
+      color: var(--vn-dim);
+      font-size: 0.825rem;
+      font-weight: 520;
+      overflow-wrap: anywhere;
+      border-radius: 100vmax;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--vn-hover);
+        color: var(--primary);
+      }
+
+      &.active {
+        background: var(--vn-soft);
+        color: var(--primary);
+        font-weight: 620;
+
+        @media (forced-colors: active) {
+          text-decoration: underline;
+        }
+      }
+    }
+  }
+
   .period-chooser .selected-name {
     font-size: 0.95rem;
   }
@@ -281,6 +323,7 @@ $feed-tabs: ":is(.nav-item_latest, .nav-item_new, .nav-item_hot, .nav-item_top, 
 
 @media (prefers-reduced-motion: no-preference) {
   .vn-feeds__links a,
+  .vn-feeds__extras a,
   .vn-feeds__subsets button,
   .vn-suggestions .badge-category__name {
     transition:
