@@ -7,14 +7,6 @@
     > .post--regular:not(.deleted, .whisper, .post-hidden)
     > article.boxed {
     .post__row:has(> .post__body) {
-      // The stream can be wider than the text column. Match the end of the
-      // controls and mirror their inset on the avatar side, not the timeline.
-      position: relative;
-      max-width: calc(
-        var(--topic-avatar-width) + var(--topic-body-width) + 2 *
-          var(--topic-body-width-padding)
-      );
-
       > .topic-avatar,
       > .post__body {
         border-top: 0;
@@ -22,41 +14,7 @@
       }
 
       > .post__body {
-        padding-block-end: 0.875rem;
-      }
-
-      // Only the paint changes. Inset the highlight from both neighboring
-      // posts without moving avatars, focus targets or the scroll anchor.
-      &::before {
-        content: "";
-        position: absolute;
-        inset-block: 0.1875rem;
-        inset-inline: calc(-1 * var(--topic-body-width-padding)) 0;
-        border-radius: 1.25rem;
-        background: color-mix(in srgb, var(--primary) 3.5%, transparent);
-        box-shadow: inset 0 0 0 1px var(--vn-line);
-        pointer-events: none;
-        opacity: var(--vn-post-active, 0);
-      }
-
-      @media (prefers-reduced-motion: no-preference) {
-        &::before {
-          transition: opacity 140ms ease-out;
-        }
-      }
-
-      &:has(:focus-visible) {
-        --vn-post-active: 1;
-        --vn-reply-bg: var(--vn-soft);
-        --vn-reply-color: var(--vn-accent);
-      }
-
-      @media (hover: hover) {
-        &:hover {
-          --vn-post-active: 1;
-          --vn-reply-bg: var(--vn-soft);
-          --vn-reply-color: var(--vn-accent);
-        }
+        padding-block-end: 0.75rem;
       }
 
       .topic-avatar img.avatar {
@@ -88,6 +46,18 @@
         padding-inline-end: var(--topic-body-width-padding);
       }
 
+      // Reserve room at rest for one row of reactions above the heart.
+      // Opening the picker must not reflow the post or hide the last line.
+      @media (hover: hover) and (pointer: fine) {
+        .post__menu-area:has(.discourse-reactions-actions) {
+          margin-block-start: 1.875rem;
+
+          nav.post-controls {
+            margin-block-start: 0;
+          }
+        }
+      }
+
       .post__actions:empty {
         margin: 0;
       }
@@ -111,8 +81,15 @@
           padding-inline: 0.875rem;
           font-weight: 550;
           opacity: 1;
-          background: var(--vn-reply-bg, transparent);
-          color: var(--vn-reply-color, var(--vn-dim));
+
+          &:not(:hover, :focus-visible) {
+            color: var(--vn-dim);
+          }
+
+          &:is(:hover, :focus-visible) {
+            background: var(--vn-soft);
+            color: var(--vn-accent);
+          }
 
           .d-icon {
             color: inherit;
@@ -145,58 +122,30 @@
   }
 }
 
-// On wide, uncluttered action bars, use the space beside the heart. Keep
-// the plugin's own floating position for touch, narrow or expanded menus.
+// Let the plugin center the picker above the heart and flip it near an edge.
+// The transparent padding bridges the gap without moving the action bar.
 @media (hover: hover) and (pointer: fine) {
-  .desktop-view
-    .archetype-regular
-    .post-stream
-    > .post--regular:not(.deleted, .whisper, .post-hidden)
-    .post__menu-area:has(.discourse-reactions-actions) {
-    container: vn-post-actions / inline-size;
-  }
+  .desktop-view .post-controls .discourse-reactions-picker {
+    padding-block: 0.5625rem;
 
-  @container vn-post-actions (width >= 38rem) {
-    .post-controls.collapsed:has(
-        > .actions:only-child
-          > .discourse-reactions-actions-button-shim:first-child
-      ):not(:has(.actions > :nth-child(6))) {
-      overflow: visible;
+    .discourse-reactions-picker-container {
+      margin: 0;
+      padding: 0.0625rem 0.375rem;
+      border-radius: 1.25rem;
+      background: var(--vn-raised);
+      box-shadow:
+        inset 0 0 0 1px var(--vn-line),
+        var(--vn-shadow);
+    }
 
-      .discourse-reactions-actions {
-        position: relative;
-      }
-
-      .discourse-reactions-picker.is-expanded:not(
-          :has(.discourse-reactions-picker-container > :nth-child(9))
-        ) {
-        // Floating UI sets physical coordinates inline.
-        inset-block: 50% auto !important;
-        inset-inline: auto 100% !important;
-        transform: translateY(-50%);
-        padding: 0;
-        padding-inline-end: 0.375rem;
-
-        .discourse-reactions-picker-container {
-          margin: 0;
-          padding: 0.125rem 0.375rem;
-          border-radius: 999px;
-          background: var(--vn-raised);
-          box-shadow:
-            inset 0 0 0 1px var(--vn-line),
-            var(--vn-shadow);
-        }
-
-        .pickable-reaction {
-          // The plugin marks both spacing declarations important.
-          margin: 0 !important;
-          padding: 0 !important;
-          width: 2rem;
-          height: 2rem;
-          font-size: 0.875rem;
-          border-radius: 50%;
-        }
-      }
+    .pickable-reaction {
+      // The plugin marks both spacing declarations important.
+      margin: 0 !important;
+      padding: 0 !important;
+      min-width: 2rem;
+      min-height: 2rem;
+      font-size: 0.875rem;
+      border-radius: 50%;
     }
   }
 }
