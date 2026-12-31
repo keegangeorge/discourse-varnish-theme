@@ -382,5 +382,23 @@ body.ai-bot-conversations-page .ai-bot-conversations .agent-llm-selector {
         line-height: 1.35;
       }
     }
+
+    // On short landscape screens the search and heading alone can fill the
+    // menu. Leave room for a result when SelectKit flips above the trigger.
+    @media (height < 30rem) {
+      max-height: min(11rem, 50dvh - 1rem);
+
+      .select-kit-collection {
+        margin-block: 0;
+      }
+
+      .agent-llm-selector__menu-heading {
+        padding-block: 0;
+      }
+
+      .dropdown-select-box-row:has(.desc) {
+        padding-block: 0.375rem;
+      }
+    }
   }
 }

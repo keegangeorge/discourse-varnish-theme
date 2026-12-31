@@ -138,6 +138,7 @@
   }
 
   .mobile-view & .submit-panel .create.btn-primary:enabled {
+    color: var(--vn-accent);
     background-color: var(--vn-soft);
   }
 
