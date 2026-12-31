@@ -10,7 +10,7 @@ import TrackedMediaQuery from "discourse/lib/tracked-media-query";
 import Category from "discourse/models/category";
 import CategoryList from "discourse/models/category-list";
 
-// Keep plugin-specific sort orders on the table that provides their controls.
+// These are the sort choices Varnish provides, not the set of allowed feeds.
 export const BROWSER_ORDERS = [
   "default",
   "activity",
@@ -22,6 +22,15 @@ export const BROWSER_ORDERS = [
   "posters",
   "category",
 ];
+
+export function supportsBrowserSort(list) {
+  return (
+    (!list.params?.order || BROWSER_ORDERS.includes(list.params.order)) &&
+    Object.keys(list.listParams || {}).every((key) =>
+      ["period", "subset", "filter", "order", "ascending"].includes(key)
+    )
+  );
+}
 
 // One instance per Discourse app. Keep the current topic list in memory.
 export default class Reader {
@@ -234,18 +243,42 @@ export default class Reader {
     if (this.onRoute("personalized")) {
       return this.user?.can_use_personalized_feed;
     }
-    // Open and Unassigned are filtered topic lists, not custom table layouts.
     const filter = this.router.currentRoute.attributes?.filterType;
-    return (
-      ["latest", "new", "unread", "unseen", "hot", "top"].includes(filter) &&
-      (!list.params?.order || BROWSER_ORDERS.includes(list.params.order)) &&
-      Object.entries(list.listParams || {}).every(
-        ([key, value]) =>
-          ["period", "subset", "filter", "order", "ascending"].includes(key) ||
-          (key === "status" && value === "open") ||
-          (key === "assigned" && value === "nobody")
-      )
+    if (!["latest", "new", "unread", "unseen", "hot", "top"].includes(filter)) {
+      return false;
+    }
+    if (supportsBrowserSort(list)) {
+      return true;
+    }
+
+    // A plugin can expose a filtered version of a normal discovery list.
+    // Only accept its actual destination, not arbitrary query combinations
+    // or a stale link retained from a different category.
+    const nav = this.feedNavigation;
+    if (!nav || nav.tag || nav.category?.id !== this.discovery.category?.id) {
+      return false;
+    }
+    const current = new URL(
+      getURL(this.router.currentURL),
+      window.location.origin
     );
+    current.searchParams.sort();
+    return nav.items.some((item) => {
+      if (!item.href || item.active === false) {
+        return false;
+      }
+      const target = URL.parse(item.href, window.location.origin);
+      if (
+        !target ||
+        target.origin !== current.origin ||
+        target.pathname !== current.pathname ||
+        !target.search
+      ) {
+        return false;
+      }
+      target.searchParams.sort();
+      return target.search === current.search;
+    });
   }
 
   @cached

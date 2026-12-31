@@ -15,6 +15,7 @@ import PeriodChooser from "discourse/select-kit/components/period-chooser";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import { navigateMenu } from "../lib/navigate-menu.js";
 
 // Core owns each filter's visibility, URL and live counts.
 const FeedGroup = <template>
@@ -29,7 +30,11 @@ const FeedGroup = <template>
       {{dIcon "angle-down"}}
     </:trigger>
     <:content as |menu|>
-      <DDropdownMenu class="vn-feed-menu" {{on "click" menu.close}}>
+      <DDropdownMenu
+        class="vn-feed-menu"
+        {{on "click" menu.close}}
+        {{on "keydown" navigateMenu}}
+      >
         {{#each @items as |item|}}
           <NavigationItem
             @category={{@category}}
@@ -37,6 +42,16 @@ const FeedGroup = <template>
             @filterMode={{@mode}}
           />
         {{/each}}
+        {{#if @extras.length}}
+          <li class="dropdown-menu__divider" role="separator"></li>
+          {{#each @extras as |item|}}
+            <NavigationItem
+              @category={{@category}}
+              @content={{item}}
+              @filterMode={{@mode}}
+            />
+          {{/each}}
+        {{/if}}
       </DDropdownMenu>
     </:content>
   </DMenu>
@@ -153,7 +168,10 @@ export default class FeedNavigation extends Component {
   }
 
   get activeFeed() {
-    const type = filterTypeForMode(this.activeMode);
+    if (this.activeExtra) {
+      return this.activeExtra;
+    }
+    const type = filterTypeForMode(this.mode);
     return this.items.find((item) => item.filterType === type);
   }
 
@@ -198,27 +216,18 @@ export default class FeedNavigation extends Component {
         @noSubcategories={{this.noSubcategories}}
         @tag={{this.tag}}
       />
-      {{yield}}
       {{#unless this.router.currentRoute.attributes.additionalTags}}
         <FeedGroup
           @category={{this.category}}
+          @extras={{this.extraItems}}
           @identifier="vn-feeds__links"
           @items={{this.items}}
           @label={{i18n (themePrefix "varnish.topics")}}
           @mode={{this.activeMode}}
           @selected={{this.activeFeed}}
         />
-        {{#if this.extraItems.length}}
-          <FeedGroup
-            @category={{this.category}}
-            @identifier="vn-feeds__extras"
-            @items={{this.extraItems}}
-            @label={{i18n (themePrefix "varnish.filters")}}
-            @mode={{this.mode}}
-            @selected={{this.activeExtra}}
-          />
-        {{/if}}
       {{/unless}}
+      {{yield}}
       {{#if
         (and @reader.showHome this.discovery.currentTopicList.topics.length)
       }}

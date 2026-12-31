@@ -54,17 +54,85 @@ RSpec.describe "Core features" do
 
       resize_window(width: 1440) do
         visit(category.url)
-        trigger = ".vn-browser .vn-feeds__extras-trigger"
+        trigger = ".vn-browser .vn-feeds__links-trigger"
         filter = ".vn-feed-menu .unassigned a"
         find(trigger).click
+        expect(page).to have_css(".vn-feed-menu .latest a")
         find(filter).click
         expect(page).to have_css("#{trigger}.is-selected", text: "Unassigned")
         expect(page).to have_no_css("#navigation-bar .nav-item_unassigned")
-        expect(page).to have_no_css(".vn-browser .vn-feeds__links-trigger.is-selected")
         within(".vn-browser") { click_link(topic.title) }
         expect(page).to have_css(".topic-post", text: topic.first_post.raw)
         find(trigger).click
         expect(page).to have_css("#{filter}[aria-current=page]")
+      end
+    end
+
+    context "with Topic Voting" do
+      fab!(:category)
+      fab!(:voter, :user)
+      fab!(:voted_topic) { Fabricate(:topic_with_op, category:) }
+      fab!(:other_topic) { Fabricate(:topic_with_op, category:) }
+
+      before do
+        skip "Topic Voting is not loaded" unless SiteSetting.respond_to?(:topic_voting_enabled)
+
+        SiteSetting.topic_voting_enabled = true
+        DiscourseTopicVoting::CategorySetting.create!(category:)
+        DiscourseTopicVoting::Vote.create!(user: voter, topic: voted_topic)
+        voted_topic.update_vote_count
+      end
+
+      def check_voting_feed(name, query, label)
+        trigger = ".vn-browser .vn-feeds__links-trigger"
+        filter = ".vn-feed-menu .#{name} a"
+        visit(category.url)
+        find(trigger).click
+        expect(page).to have_css(".vn-feed-menu .latest a")
+        yield
+        find(filter).click
+        expect(page).to have_current_path(/\?#{query}\z/)
+        feed_url = page.current_url
+        expect(page).to have_css(trigger, exact_text: label)
+        expect_voting_rows(name)
+
+        within(".vn-browser") { click_link(voted_topic.title) }
+        expect(page).to have_css(".topic-post", text: voted_topic.first_post.raw)
+        expect(page).to have_css(".vn-row[aria-current]", text: voted_topic.title)
+        expect(page).to have_css(trigger, exact_text: label)
+        find(trigger).click
+        expect(page).to have_css("#{filter}[aria-current=page]")
+        page.send_keys(:escape)
+        find(".vn-back[href*='#{query}']").click
+        expect(page).to have_current_path(feed_url, url: true)
+        expect(page).to have_css(trigger, exact_text: label)
+        expect_voting_rows(name)
+      end
+
+      def expect_voting_rows(name)
+        expect(page).to have_css(".vn-row:first-of-type", text: voted_topic.title)
+        if name == "my_votes"
+          expect(page).to have_no_css(".vn-row", text: other_topic.title)
+        else
+          expect(page).to have_css(".vn-row", text: other_topic.title)
+        end
+      end
+
+      it "keeps Votes in split view for guests without offering My Votes" do
+        resize_window(width: 1440) do
+          check_voting_feed("votes", "order=votes", "Votes") do
+            expect(page).to have_no_css(".vn-feed-menu .my_votes")
+          end
+        end
+      end
+
+      it "keeps the member's My Votes filter in split view" do
+        sign_in(voter)
+        resize_window(width: 1440) do
+          check_voting_feed("my_votes", "state=my_votes", "My Votes") do
+            expect(page).to have_css(".vn-feed-menu .votes a")
+          end
+        end
       end
     end
   end

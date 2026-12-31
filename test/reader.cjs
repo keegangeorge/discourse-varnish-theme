@@ -98,11 +98,21 @@ async function check(page, base) {
   };
   await assertFeeds();
   const feeds = page.locator(".vn-feeds__links-trigger");
+  const firstRow = page.locator(".vn-row").first();
+  await firstRow.waitFor();
+  const rowTop = (await firstRow.boundingBox()).y;
+  await feeds.hover();
+  assert.equal(
+    (await firstRow.boundingBox()).y,
+    rowTop,
+    "Hover moved the list"
+  );
   await feeds.click();
   await visible(".vn-feed-menu .latest a.active");
   assert.equal(await page.locator(".vn-feed-menu .personalized").count(), 0);
   const hot = page.locator('.vn-feed-menu a[href$="/hot"]');
   if (await hot.count()) {
+    await hot.hover({ trial: true });
     await hot.click();
     await page.waitForURL(`${base}/hot`);
     await feeds.click();
@@ -526,7 +536,10 @@ async function checkPersonalized(page, base) {
       .locator(`.vn-row[aria-current] a.title[data-topic-id="${id}"]`)
       .waitFor();
   }
+  await feeds.click();
+  await feed.waitFor();
   assert.equal(await feed.getAttribute("aria-current"), "page");
+  await page.keyboard.press("Escape");
   assert.deepEqual((await ids(rows)).slice(0, ranked.length), ranked);
   await selectLayout(page, "list");
   await list.first().waitFor();
@@ -539,25 +552,38 @@ async function checkPersonalized(page, base) {
   console.log("Personalized feed navigation, ranking and return passed");
 }
 
+async function openSort(page, canSelect) {
+  await page.locator(".vn-view-trigger").click();
+  await page.locator(".vn-view-content").waitFor();
+  if (canSelect) {
+    await page.locator(".vn-sort-trigger").click();
+  } else {
+    // Without bulk permissions, View goes straight to the sort options.
+    await page.locator(".vn-sort-option").first().waitFor();
+    assert.equal(await page.locator(".vn-bulk-toggle").count(), 0);
+  }
+}
+
+async function startSelection(page) {
+  await page.locator(".vn-view-trigger").click();
+  await page.locator(".vn-view-content .vn-bulk-toggle").click();
+}
+
 async function checkBrowser(page, base, staff = false) {
   page.setDefaultTimeout(8000);
   await page.goto(`${base}/latest`, { waitUntil: "domcontentloaded" });
   const sort = async (column) => {
-    await page.locator(".vn-sort-trigger").click();
+    await openSort(page, staff);
     await page.locator(`.vn-sort-option[data-order="${column}"]`).click();
   };
-  const toggle = page.locator(".vn-bulk-toggle");
   await page.locator(".vn-row a.title").first().waitFor();
-  if (!staff) {
-    assert.equal(await toggle.count(), 0);
-  }
   await sort("posts");
   await page.waitForURL((url) => url.searchParams.get("order") === "posts");
   await sort("posts");
   await page.waitForURL((url) => url.searchParams.get("ascending") === "true");
   await sort("posters");
   await page.waitForURL((url) => url.searchParams.get("order") === "posters");
-  await page.locator(".vn-sort-trigger").click();
+  await openSort(page, staff);
   await page
     .locator('.vn-sort-option[data-order="posters"][aria-pressed="true"]')
     .waitFor();
@@ -565,7 +591,7 @@ async function checkBrowser(page, base, staff = false) {
   await page.waitForURL(`${base}/latest`);
   if (staff) {
     // Exercise the real menu but never execute a moderation action.
-    await toggle.click();
+    await startSelection(page);
     const checks = page.locator(".vn-row__check input");
     await checks.first().click();
     await checks.nth(2).click({ modifiers: ["Shift"] });
@@ -583,7 +609,7 @@ async function checkBrowser(page, base, staff = false) {
       await page.locator(".vn-row input:checked").count(),
       await checks.count()
     );
-    await toggle.click();
+    await page.locator(".vn-bulk-toggle").click();
   }
   await page.locator(".vn-row a.title").first().click();
   await page.locator(".vn-row[aria-current]").waitFor();
@@ -674,14 +700,14 @@ async function checkNew(page, base) {
   await page.locator(".vn-row[aria-current]").waitFor();
   // The retained list URL gains a sort key after the subset. Returning to
   // discovery can reorder those parameters and redirect the transition.
-  await page.locator(".vn-sort-trigger").click();
+  await openSort(page, true);
   await page.locator('.vn-sort-option[data-order="created"]').click();
   await page.locator('.vn-back[href*="order=created"]').waitFor();
   const selectedId = await page
     .locator(".vn-row a.title")
     .first()
     .getAttribute("data-topic-id");
-  await page.locator(".vn-bulk-toggle").click();
+  await startSelection(page);
   await page.locator(".vn-row__check input").first().click();
   await page.locator(".vn-dismiss .d-combo-button-menu").click();
   const action = page.locator(".dismiss-new-stop-tracking");

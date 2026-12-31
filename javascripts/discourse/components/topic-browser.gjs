@@ -22,7 +22,7 @@ import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import BrowserSort from "./browser-sort.gjs";
+import BrowserView, { PreviewMenu } from "./browser-view.gjs";
 import FeedNavigation from "./feed-navigation.gjs";
 import NewFeedDismiss from "./new-feed-dismiss.gjs";
 import PaneResizer from "./pane-resizer.gjs";
@@ -317,11 +317,6 @@ export default class TopicBrowser extends Component {
   }
 
   @action
-  toggleLayout() {
-    this.gists.setPreference(this.expanded ? "table" : "table-ai");
-  }
-
-  @action
   start() {
     const { reader } = this.args;
     if (!reader.showHome && !reader.list && !reader.loading) {
@@ -358,40 +353,24 @@ export default class TopicBrowser extends Component {
             {{didInsert this.start}}
           >
             <FeedNavigation @browser={{true}} @reader={{@reader}}>
-              <div class="vn-browser__heading">
-                {{#if this.gists}}
-                  <button
-                    aria-label={{i18n (themePrefix "varnish.previews")}}
-                    aria-pressed={{if this.expanded "true" "false"}}
-                    class="vn-gist-layout"
-                    title={{if
-                      this.expanded
-                      (i18n
-                        "discourse_ai.summarization.topic_list_layout.button.compact"
-                      )
-                      (i18n
-                        "discourse_ai.summarization.topic_list_layout.button.expanded_description"
-                      )
-                    }}
-                    type="button"
-                    {{on "click" this.toggleLayout}}
-                  >{{dIcon "discourse-table-sparkles"}}</button>
-                {{/if}}
-                {{#if
-                  (and this.canSort (not this.selecting) (not @reader.loading))
-                }}
-                  <BrowserSort @reader={{@reader}} />
-                {{/if}}
-                {{#if (and this.bulk (or this.selecting this.rows.length))}}
-                  <button
-                    aria-pressed={{if this.selecting "true" "false"}}
-                    class="vn-bulk-toggle {{if @reader.showHome 'bulk-select'}}"
-                    title={{i18n "topics.bulk.toggle"}}
-                    type="button"
-                    {{on "click" this.bulk.toggleBulkSelect}}
-                  >{{dIcon "list-check"}}</button>
-                {{/if}}
-              </div>
+              {{#if this.gists}}
+                <PreviewMenu
+                  @expanded={{this.expanded}}
+                  @gists={{this.gists}}
+                />
+              {{/if}}
+              {{#if this.selecting}}
+                <button
+                  class="vn-bulk-toggle vn-view-done"
+                  type="button"
+                  {{on "click" this.bulk.toggleBulkSelect}}
+                >{{i18n (themePrefix "varnish.done")}}</button>
+              {{else if this.canSort}}
+                <BrowserView
+                  @bulk={{if this.rows.length this.bulk}}
+                  @reader={{@reader}}
+                />
+              {{/if}}
             </FeedNavigation>
             {{#if this.feed}}
               <FeedMethods @feed={{this.feed}} />
