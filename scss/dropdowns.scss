@@ -432,7 +432,9 @@
     gap: 0.125rem;
     padding: 0.1875rem;
 
-    > .btn-flat {
+    // The AI helper wraps its trigger while core renders buttons directly.
+    > .btn-flat,
+    > .ai-post-helper > .btn-flat {
       min-height: 2.5rem;
       padding: 0.25rem 0.5rem;
       border-radius: 0.5625rem;

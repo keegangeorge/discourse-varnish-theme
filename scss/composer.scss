@@ -1,0 +1,148 @@
+// Keep core's sizing, grippie hit area and mobile safe-area padding intact.
+#reply-control:is(.open, .fullscreen) {
+  --vn-composer-chrome: color-mix(
+    in srgb,
+    var(--vn-accent) 4%,
+    var(--vn-raised)
+  );
+  background-color: var(--vn-composer-chrome);
+
+  // Blur behind the frame, not on a parent of floating menus and tooltips.
+  @media screen and (width >= 68rem) and (forced-colors: none) {
+    &:not(.fullscreen) {
+      background-color: transparent;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: inherit;
+        background-color: color-mix(
+          in srgb,
+          var(--vn-composer-chrome) 93%,
+          transparent
+        );
+        backdrop-filter: var(--vn-glass-filter);
+
+        @media (prefers-reduced-transparency: reduce) {
+          background-color: var(--vn-composer-chrome);
+        }
+      }
+    }
+  }
+
+  .reply-area {
+    background-color: transparent;
+  }
+
+  .grippie::before {
+    background-color: var(--vn-field-hover);
+  }
+
+  .grippie:is(:hover, :focus-visible)::before {
+    background-color: var(--vn-accent);
+  }
+
+  .reply-to,
+  .composer-footer,
+  .composer-footer__toolbar,
+  .title-and-category,
+  .category-input,
+  .title-input {
+    border-color: var(--vn-line);
+  }
+
+  .reply-to .composer-actions {
+    color: var(--primary);
+    font-weight: 630;
+    letter-spacing: -0.02em;
+
+    .d-icon {
+      color: var(--vn-accent);
+    }
+  }
+
+  // One opaque sheet, including the Markdown preview. Paint focus inside
+  // each row so it never adds height or clips the adjacent selector.
+  .d-editor-container,
+  .d-editor-textarea-wrapper,
+  .d-editor-preview-wrapper {
+    background-color: var(--secondary);
+  }
+
+  .title-and-category {
+    background-color: color-mix(in srgb, var(--primary) 2%, var(--secondary));
+  }
+
+  .title-and-category .select-kit > .select-kit-header,
+  .title-input #reply-title {
+    background-color: transparent;
+    border-radius: 0;
+
+    &:hover:not(:focus-within, :disabled, [readonly]) {
+      background-color: var(--vn-soft);
+    }
+
+    &:focus-within:not([aria-invalid="true"]) {
+      box-shadow: inset 0 -2px var(--vn-accent);
+    }
+  }
+
+  .title-input #reply-title {
+    font-size: var(--font-up-1);
+    font-weight: 630;
+    letter-spacing: -0.025em;
+
+    &::placeholder {
+      color: var(--vn-dim);
+      font-weight: 550;
+    }
+  }
+
+  textarea.d-editor-input {
+    background-color: transparent;
+  }
+
+  .d-editor-input {
+    caret-color: var(--vn-accent);
+  }
+
+  .d-editor-textarea-wrapper:has(.d-editor-input:focus) {
+    box-shadow: inset 3px 0 var(--tertiary-medium);
+  }
+
+  .composer-controls .btn,
+  .composer-footer .toolbar__button,
+  .submit-panel .discard-button {
+    border-radius: var(--d-button-border-radius);
+
+    &:not(.active, .is-active, [aria-pressed="true"], :disabled) .d-icon {
+      color: var(--vn-nav-icon);
+    }
+
+    &:enabled:is(:hover, :focus-visible) {
+      background-color: var(--vn-soft);
+      color: var(--primary);
+
+      .d-icon {
+        color: var(--vn-accent);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--vn-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  .mobile-view & .submit-panel .create.btn-primary:enabled {
+    background-color: var(--vn-soft);
+  }
+
+  .submit-panel .create.btn-primary {
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+}

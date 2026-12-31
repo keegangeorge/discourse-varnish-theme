@@ -94,14 +94,29 @@
   }
 
   .quick-access-panel li:is(.notification, .message, .bookmark, .reviewable) {
+    --vn-item-icon-space: 1.75rem;
     position: relative;
     padding: 0;
 
-    & + li:is(.notification, .message, .bookmark, .reviewable)::before {
+    &:has(> a > .icon-avatar) {
+      --vn-item-icon-space: 2.375rem;
+    }
+
+    // Tinted rows need space on both sides instead of a line through the tint.
+    & + li:is(.unread, .pending),
+    &:is(.unread, .pending) + li {
+      margin-block-start: 0.25rem;
+    }
+
+    &:not(.unread, .pending)
+      + li:is(.notification, .message, .bookmark, .reviewable):not(
+        .unread,
+        .pending
+      )::before {
       content: "";
       position: absolute;
       inset-block-start: 0;
-      inset-inline: 2.9375rem 0.5625rem;
+      inset-inline: calc(var(--vn-item-icon-space) + 1.1875rem) 0.5625rem;
       height: 1px;
       background: var(--vn-line);
       pointer-events: none;
@@ -126,8 +141,24 @@
         border-radius: 0.5625rem;
       }
 
+      // Reserve the badge overhang so it never eats into the text gap.
       > .icon-avatar {
-        margin-inline: 0;
+        width: 2rem;
+        height: 2rem;
+        margin: 0.25rem 0 auto;
+        margin-inline-end: calc(var(--vn-item-icon-space) - 2rem);
+
+        .icon-avatar__icon-wrapper {
+          inset: -0.25rem auto auto;
+          inset-inline-end: -0.375rem;
+          width: 1.125rem;
+          height: 1.125rem;
+          box-shadow: 0 0 0 2px var(--vn-raised);
+
+          .d-icon {
+            font-size: 0.6875rem;
+          }
+        }
       }
 
       @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {

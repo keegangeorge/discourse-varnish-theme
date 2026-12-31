@@ -39,6 +39,28 @@ async function selectLayout(page, icon) {
   return count;
 }
 
+async function checkRowGlow(page) {
+  const row = page
+    .locator(
+      "#list-area .topic-list-item:not(.bulk-selected, .highlighted, .selected, .deleted)"
+    )
+    .first();
+  await row.scrollIntoViewIfNeeded();
+  const widths = () =>
+    row.evaluate((el) => [...el.cells].map((cell) => cell.offsetWidth));
+  const before = await widths();
+  await row.hover({ position: { x: 25, y: 18 } });
+  await page.waitForFunction(() => {
+    const el = document.querySelector("#list-area .topic-list-item:hover");
+    return (
+      el?.style.getPropertyValue("--vn-glow-x") &&
+      getComputedStyle(el).backgroundImage.includes("radial-gradient")
+    );
+  });
+  assert.deepEqual(await widths(), before, "Row glow changed column widths");
+  await page.mouse.move(600, 20);
+}
+
 async function check(page, base) {
   const errors = [];
   page.setDefaultTimeout(8000);
@@ -281,6 +303,7 @@ async function check(page, base) {
   const feedUrl = page.url();
   assert.equal(await selectLayout(page, "expand"), 1);
   await visible("body.vn-focus #list-area .topic-list-item");
+  await checkRowGlow(page);
   const firstCell = page.locator("#list-area .topic-list-item > td").first();
   assert(
     await firstCell.evaluate((cell) => {
@@ -334,6 +357,7 @@ async function check(page, base) {
   await selectLayout(page, "list");
   await visible(".topic-list-item");
   await assertFeeds();
+  await checkRowGlow(page);
   const divider = page.locator(".vn-index .vn-resizer");
   const browseWidth = (await geometry())[3];
   const bounds = await divider.boundingBox();
