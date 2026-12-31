@@ -121,6 +121,22 @@
     border-radius: 999px;
   }
 
+  // The settings rail and detail pane share a fixed percentage split. Inset
+  // links without widening the column or its mobile drawer counterpart.
+  .admin-nav.admin-site-settings-category-nav {
+    padding-block-start: 0.75rem;
+    padding-inline-end: 0.75rem;
+
+    .admin-site-settings-category-nav__item a {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .admin-site-settings-category-nav__item:hover {
+    background: transparent;
+  }
+
   .admin-site-settings-category-nav__item a {
     border-radius: var(--d-border-radius);
 
