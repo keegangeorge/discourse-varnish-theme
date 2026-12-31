@@ -653,6 +653,41 @@ async function checkBrowser(page, base, staff = false) {
   const topic = await page
     .locator(".vn-row[aria-current] .title")
     .getAttribute("data-topic-id");
+  const row = page
+    .locator(".post-stream > .post--regular .post__row:has(> .post__body)")
+    .first();
+  await row.waitFor();
+  const avatar = row.locator(".topic-avatar img.avatar").first();
+  await avatar.scrollIntoViewIfNeeded();
+  const bounds = () =>
+    row.evaluate((el) => {
+      const post = el.closest(".topic-post");
+      return [
+        el,
+        el.querySelector(".topic-avatar"),
+        el.querySelector(".post__body"),
+        el.querySelector(".post-controls"),
+        post.nextElementSibling,
+      ]
+        .filter(Boolean)
+        .map((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return [x, y, width, height];
+        });
+    });
+  const resting = await bounds();
+  await avatar.hover();
+  assert.deepEqual(
+    await bounds(),
+    resting,
+    "Hover moved the post or its neighbor"
+  );
+  await page.mouse.move(600, 20);
+  assert.deepEqual(
+    await bounds(),
+    resting,
+    "Leaving the post moved the stream"
+  );
   await sort("created");
   await page.locator('.vn-back[href*="order=created"]').waitFor();
   assert.ok(new URL(page.url()).pathname.split("/").includes(topic));
