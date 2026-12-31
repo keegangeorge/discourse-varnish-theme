@@ -8,13 +8,19 @@ const FIELD_WRAPPERS = [
   ".sidebar-search__input-container",
   ".admin-search__input-group",
   ".command-center__input-group",
+  ".ai-bot-conversations__input-wrapper",
   ".filter-input-container",
   ".select-kit-filter",
   ".d-select__filter",
   ".d-multi-select__search-container",
   ".form-kit__control-password-wrapper",
 ].join(",");
-const COMMAND_ITEM = ".command-center-modal .command-center__item";
+const HOVER_SURFACES = [
+  ".command-center-modal .command-center__item",
+  "#list-area .topic-list .topic-list-item:not(.vn-row)",
+  ".ai-bot-docked-composer .d-editor-textarea-wrapper",
+  ".full-page-chat .chat-composer__inner-container",
+].join(",");
 const TEXT_FIELDS =
   'textarea, input:is(:not([type]), [type="text"], [type="search"], [type="url"], [type="email"], [type="tel"], [type="number"], [type="password"])';
 
@@ -51,15 +57,15 @@ function track(element, { selector, controls, vertical }) {
     });
   }
 
-  // Fields and command results come and go. Bind on first entry rather
+  // Fields and list rows come and go. Bind on first entry rather
   // than watching the document on every pointer move or scanning on render.
   function enter(event) {
     if (!motion.matches || event.pointerType === "touch") {
       return;
     }
-    const command = event.target.closest(COMMAND_ITEM);
-    if (command) {
-      command.addEventListener("pointermove", move);
+    const surface = event.target.closest(HOVER_SURFACES);
+    if (surface) {
+      surface.addEventListener("pointermove", move);
       return;
     }
     const wrapper = event.target.closest(FIELD_WRAPPERS);
@@ -89,7 +95,7 @@ function track(element, { selector, controls, vertical }) {
   function reset() {
     cancelAnimationFrame(frame);
     const targets = controls
-      ? `[data-vn-input-glow], ${COMMAND_ITEM}`
+      ? `[data-vn-input-glow], ${HOVER_SURFACES}`
       : selector;
     const surfaces = targets ? element.querySelectorAll(targets) : [element];
     for (const surface of surfaces) {

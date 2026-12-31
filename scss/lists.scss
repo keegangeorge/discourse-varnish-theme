@@ -265,6 +265,29 @@
   --primary-med-or-secondary-high: var(--vn-dim);
 }
 
+// Paint a single glow behind the translucent cells, not one per column.
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  #list-area
+    .topic-list
+    .topic-list-item:not(
+      .vn-row,
+      .bulk-selected,
+      .highlighted,
+      .selected,
+      .deleted
+    ):hover {
+    border-radius: var(--vn-list-radius);
+    background-image: radial-gradient(
+      ellipse 55% 130% at var(--vn-glow-x) var(--vn-glow-y),
+      var(--vn-soft),
+      transparent
+    );
+    transition:
+      --vn-glow-x 110ms ease-out,
+      --vn-glow-y 110ms ease-out;
+  }
+}
+
 // Discovery and profile lists share a row surface. Keep native table cells,
 // sort buttons, bulk selections and moderation colors intact.
 #list-area,
