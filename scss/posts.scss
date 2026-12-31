@@ -62,22 +62,32 @@
         margin: 0;
       }
 
-      .discourse-reactions-reaction-button .reaction-button {
-        border-radius: 50%;
-      }
-
       .discourse-reactions-actions:not(.has-reacted, .my-post)
         .discourse-reactions-reaction-button:hover
         .reaction-button {
         background: color-mix(in srgb, var(--love) 12%, transparent);
       }
 
-      .post-controls .actions > button {
-        border-radius: 999px;
-        font-size: 0.875rem;
-        min-height: 2.25rem;
+      .post-controls .actions {
+        // Core wraps standalone flags and likes. Leave joined counts and
+        // the emoji picker alone, but match every single-icon target.
+        > button.no-text,
+        > .double-button > button.no-text:only-child,
+        .discourse-reactions-reaction-button > button.reaction-button {
+          flex: none;
+          width: 2.5rem;
+          height: 2.5rem;
+          padding: 0;
+          border-radius: var(--d-button-border-radius);
+        }
 
-        &.reply {
+        > button {
+          font-size: 0.875rem;
+          min-height: 2.25rem;
+        }
+
+        > button.reply {
+          border-radius: 999px;
           padding-inline: 0.875rem;
           font-weight: 550;
           opacity: 1;
