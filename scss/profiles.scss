@@ -164,7 +164,9 @@
       border-block-start: 1px solid var(--vn-line);
     }
   }
+}
 
+:is(.badges-page .container.badges, .user-main .user-content) {
   .badge-group-list {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
     gap: 0.875rem;
@@ -252,39 +254,330 @@
   }
 }
 
-// Keep the primary profile tabs distinct from the scrollable activity filters.
-.user-activity-page .user-main .user-navigation-secondary {
-  border: 0;
-  margin-block: 0.875rem;
+.user-main {
+  --vn-profile-surface: color-mix(
+    in srgb,
+    var(--primary) 4%,
+    var(--d-content-background)
+  );
+  --vn-profile-danger: light-dark(
+    color-mix(in srgb, var(--danger) 83%, var(--primary)),
+    color-mix(in srgb, var(--danger) 45%, var(--primary))
+  );
 
-  .nav-pills {
-    gap: 0.25rem;
-    justify-content: flex-start;
+  .about {
+    margin-block-end: 1rem;
 
-    > li > a {
-      border-radius: 999px;
-      color: var(--vn-dim);
-      font-weight: 510;
+    &.collapsed-info .details,
+    .details {
+      border-bottom: 0;
+    }
 
-      @media (forced-colors: none) {
-        &::after {
-          content: none;
+    // Let the collapsed header's actions sit beside a short name on a phone.
+    // Long names and additional actions can still wrap to a second line.
+    @media (width < 48rem) {
+      &.collapsed-info .details .primary {
+        align-items: center;
+
+        .primary-textual {
+          flex: 1 1 7rem;
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+
+        .controls {
+          flex: 0 1 auto;
+          margin-inline-start: auto;
+        }
+
+        .user-profile-controls {
+          margin: 0;
         }
       }
+    }
 
-      .d-icon {
-        color: inherit;
+    &:is(.no-background, .collapsed-info) {
+      .user-profile-names__primary {
+        letter-spacing: -0.025em;
+        font-weight: 640;
       }
 
-      &:is(:hover, :focus-visible) {
-        background: var(--vn-hover);
-        color: var(--primary);
+      .user-profile-names__secondary {
+        color: var(--vn-dim);
+        font-size: 1rem;
       }
 
-      &.active {
-        color: var(--vn-accent);
-        background: var(--vn-soft);
+      .user-profile-avatar .avatar {
+        box-shadow:
+          0 0 0 3px var(--d-content-background),
+          0 0 0 4px var(--vn-line);
       }
+    }
+
+    .secondary {
+      font-size: 0.9375rem;
+      border-color: var(--vn-line);
+    }
+  }
+
+  // Keep the native overflow controls and active-tab scrolling on both rows.
+  .user-navigation {
+    border: 0;
+
+    .nav-pills {
+      gap: 0.25rem;
+
+      --d-nav-color: var(--vn-dim);
+      --d-nav-bg-color--hover: var(--vn-hover);
+      --d-nav-color--hover: var(--primary);
+
+      > li > :is(a, button) {
+        border-radius: 999px;
+        font-weight: 510;
+
+        &.active {
+          font-weight: 600;
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--vn-accent);
+          outline-offset: -2px;
+        }
+      }
+    }
+  }
+
+  .user-navigation-primary {
+    background: var(--vn-profile-surface);
+    padding: 0.25rem;
+    border-radius: 1.5rem;
+
+    .horizontal-overflow-nav {
+      --d-content-background: var(--vn-profile-surface);
+    }
+
+    .nav-pills {
+      font-size: 0.9375rem;
+
+      > li > a.active {
+        background: var(--vn-raised);
+        box-shadow: inset 0 0 0 1px var(--vn-line);
+      }
+    }
+  }
+
+  .user-navigation-secondary {
+    margin-block: 0.75rem;
+
+    .nav-pills > li {
+      flex: 0 0 auto;
+    }
+  }
+
+  :is(
+      .user-profile-controls,
+      .user-preferences,
+      .navigation-controls,
+      .user-additional-controls,
+      .user-notifications-filter
+    )
+    .btn-default {
+    --d-button-default-bg-color: var(--vn-hover);
+    --d-button-default-border: 1px solid transparent;
+    --d-button-default-bg-color--hover: var(--vn-soft);
+    --d-button-default-border--hover: 1px solid transparent;
+  }
+
+  .user-profile-controls .btn-default,
+  .user-preferences .controls > button.btn,
+  .user-preferences .save-button .btn,
+  .navigation-controls > .btn,
+  .user-additional-controls > .btn,
+  .about .secondary .btn {
+    border-radius: 999px;
+  }
+
+  // Toned actions on the profile only. Confirmation dialogs retain core's
+  // stronger destructive treatment. Keep disabled labels legible in dark mode.
+  .btn-danger {
+    --d-button-danger-text-color: var(--vn-profile-danger);
+    --d-button-danger-icon-color: var(--vn-profile-danger);
+    --d-button-danger-text-color--hover: var(--vn-profile-danger);
+    --d-button-danger-icon-color--hover: var(--vn-profile-danger);
+    --d-button-danger-bg-color: color-mix(
+      in srgb,
+      var(--vn-profile-danger) 10%,
+      transparent
+    );
+    --d-button-danger-bg-color--hover: color-mix(
+      in srgb,
+      var(--vn-profile-danger) 18%,
+      transparent
+    );
+    --d-button-danger-border: 1px solid transparent;
+    --d-button-danger-border--hover: 1px solid transparent;
+
+    &:is(:disabled, .disabled):not(.is-loading) {
+      --d-button-danger-text-color: var(--vn-dim);
+      --d-button-danger-icon-color: var(--vn-dim);
+      --d-button-danger-bg-color: transparent;
+      --d-button-danger-border: 1px solid var(--vn-line);
+      opacity: 1;
+    }
+  }
+
+  .user-preferences {
+    .form-vertical:has(.pref-password, .pref-passkeys, .pref-auth-tokens) {
+      width: min(100%, 40rem);
+    }
+
+    .control-label {
+      font-size: 1.125rem;
+      letter-spacing: -0.02em;
+      font-weight: 610;
+      color: var(--primary);
+    }
+
+    .instructions {
+      color: var(--vn-dim);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      max-width: 65ch;
+      margin-block-start: 0.375rem;
+    }
+
+    .checkbox-label input {
+      accent-color: var(--vn-accent);
+    }
+
+    .controls > :is(input[type="text"], input[type="url"], textarea),
+    .select-kit.combo-box > .select-kit-header {
+      &:not(:focus-within, :disabled, [aria-invalid="true"]) {
+        border-color: var(--vn-line);
+        background-color: var(--vn-profile-surface);
+      }
+    }
+
+    .controls > button.btn {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .pref-password {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+
+      > :is(.control-label, .instructions) {
+        flex-basis: 100%;
+        margin: 0;
+      }
+
+      > .controls {
+        margin: 0;
+        max-width: 100%;
+      }
+    }
+
+    :is(.pref-passkeys, .pref-second-factor, .pref-auth-tokens).control-group {
+      border-block-start: 1px solid var(--vn-line);
+      padding-block-start: 1.5rem;
+    }
+
+    .pref-auth-tokens {
+      .auth-token-icon {
+        color: var(--vn-nav-icon);
+      }
+
+      .auth-token-second .active {
+        color: color-mix(in srgb, var(--success) 58%, var(--primary));
+        font-weight: 550;
+      }
+
+      .text-danger {
+        color: var(--vn-profile-danger);
+      }
+    }
+  }
+
+  .user-notifications-list .notification {
+    margin-block: 0.375rem;
+    border: 0;
+    border-radius: var(--vn-list-radius);
+    background: var(--vn-list-surface);
+
+    &.unread {
+      background: var(--vn-soft);
+    }
+
+    &:is(:hover, :focus-within) {
+      box-shadow: inset 0 0 0 1px var(--vn-line);
+    }
+  }
+
+  .stats-title {
+    text-transform: none;
+    color: var(--primary);
+    font-size: 1.125rem;
+    letter-spacing: -0.02em;
+    font-weight: 610;
+  }
+
+  .stats-section {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(5rem, 100%), 1fr));
+      gap: 1rem;
+      padding: 1rem;
+      border-radius: var(--d-border-radius-large);
+      background: var(--vn-profile-surface);
+    }
+
+    li,
+    li.linked-stat a {
+      margin: 0;
+      padding: 0;
+    }
+
+    .user-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 0.125rem;
+      overflow-wrap: anywhere;
+    }
+
+    .value {
+      font-size: 1.25rem;
+      font-weight: 610;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .label {
+      color: var(--vn-dim);
+      font-size: 0.875rem;
+    }
+
+    .linked-stat a:is(:hover, :focus-visible) .label {
+      color: var(--vn-accent);
+    }
+  }
+
+  .top-sub-section li {
+    border: 0;
+    padding: 0.625rem 0.75rem;
+    margin-block: 0.375rem;
+    border-radius: var(--vn-list-radius);
+    background: var(--vn-list-surface);
+
+    .topic-info {
+      color: var(--vn-dim);
+      font-size: 0.8125rem;
+    }
+
+    &:is(:hover, :focus-within) {
+      background: var(--vn-soft);
     }
   }
 }
