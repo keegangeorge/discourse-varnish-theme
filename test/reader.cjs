@@ -139,7 +139,11 @@ async function check(page, base) {
   assert.equal(await page.locator(".vn-feed-menu .personalized").count(), 0);
   const hot = page.locator('.vn-feed-menu a[href$="/hot"]');
   if (await hot.count()) {
-    await hot.hover({ trial: true });
+    const surface = () =>
+      hot.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const idle = await surface();
+    await hot.hover();
+    assert.notEqual(await surface(), idle, "Feed choices need a hover state");
     await hot.click();
     await page.waitForURL(`${base}/hot`);
     await feeds.click();
